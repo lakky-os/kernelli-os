@@ -1,4 +1,4 @@
-# Kernelli OS 1.4.2
+# Kernelli OS 1.5.0
 
 Мини Linux live-система с графическим рабочим столом, своим UEFI-загрузчиком
 и системой восстановления. Базируется на Debian 13 (trixie), ~840 пакетов,
@@ -22,6 +22,11 @@
   + nm-applet (Ethernet/Wi-Fi), resolv через NM с резервными DNS.
 - **Диагностика**: пункт GRUB «Диагностика: звук, сеть, приложения»
   (xmd-media-diag: aplay/pactl/paplay, nmcli, DNS, HTTP) и демо Kernel Panic.
+- **Настройки Kernelli OS** (`kernelli-settings`, GTK 3 / python3-gi): главное
+  окно — большие панели с иконками и текстом (Обои / Звук / Экран / О системе);
+  клик открывает подменю. «Обои» — галерея из 7 фонов с миниатюрами (Волны,
+  Круги, Градиент, Матрица, Дымка, Звёзды, Треугольники, лежат в `wallpapers/`),
+  клик применяет фон сразу (pcmanfm --set-wallpaper) и сохраняет в профиль.
 - **Брендинг**: система называет себя Kernelli OS (/etc/os-release, lsb-release,
   motd, hostname), а не Debian.
 
@@ -62,6 +67,10 @@ bash scripts/boot_qemu.sh uefi iso
 
 ## История версий
 
+- **1.5.0** — приложение «Настройки Kernelli OS» на GTK 3 (панели с иконками
+  и текстом: Обои/Звук/Экран/О системе), галерея из 7 обоев, ALSA→PulseAudio
+  (`asound.conf` type pulse), брендинг 1.5.0, фикс прозрачности tint2.
+  Полное описание — `docs/Kernelli-OS-1.5-README.txt`.
 - **1.4.2** — исправление звука: pulse в группе audio, старт PA после
   sound.target, fallback module-detect, tsched=0; восстановлен deb-кеш.
 - **1.4.1** — полная русификация: localedef ru_RU.UTF-8, Firefox l10n-ru,
@@ -75,11 +84,14 @@ bash scripts/boot_qemu.sh uefi iso
 - `icelive.iso` — гибридный ISO (BIOS GRUB / UEFI BBTK), ~1.2 ГБ
 - `icelive.img` — GPT-диск для записи на флешку целиком, ~1.4 ГБ
 
-sha256 (сборка 2026-12-25):
+sha256 (сборка 2026-12-25, 1.5.0 — настройки GTK3 + обои + аудио проверено):
 
 ```
-1954ae8a23f1dc32e286b68fb22ba55a0b74392d514ac3f53a2a9940e0e43b26  icelive.iso
-c042ee752b7615d439f3e4dfc09a4e100143d08294a104342b34c079f2f33366  icelive.img
+1bb20e4fcf83e42649a6c2a9d66038ee8a30f47f6fb3e62e415eef934407d963  icelive.iso
+eb30224c08fa63134aca6824841aed0adbf545fbf17afa0bb96f910f3cb0dbe0  icelive.img
 ```
+
+QEMU со звуком: `bash run-kernelli-qemu.sh icelive.iso` (QEMU по умолчанию
+не подключает звуковую карту — отсюда «только писк» в VLC/Firefox).
 
 ![terminal](docs/screenshot-terminal-ru.png)

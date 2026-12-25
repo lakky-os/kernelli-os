@@ -1,0 +1,134 @@
+Kernelli OS 1.5 — live-система X11: Openbox + tint2 + jgmenu + XMD recovery
+================================================================================
+(базируется на Debian 13 trixie; система называет себя Kernelli OS, а не Debian)
+
+ЧТО НОВОГО В 1.5.0 — НАСТРОЙКИ С GTK 3 И ГАЛЕРЕЯ ОБОЕВ
+  • ПРИЛОЖЕНИЕ «Настройки Kernelli OS» (kernelli-settings) — написано на GTK 3
+    (python3-gi + gir1.2-gtk-3.0). Главное окно — большие панели с ИКОНКАМИ
+    и ТЕКСТОМ:
+      – «Обои»      — открывается меню выбора фона: 7 обоев с миниатюрами
+                      (Волны, Круги, Градиент, Матрица, Дымка, Звёзды,
+                      Треугольники). Один клик по миниатюре — обои применяются
+                      сразу (pcmanfm --set-wallpaper) и сохраняются в профиль.
+      – «Звук»      — открывает микшер PulseAudio (pavucontrol).
+      – «Экран»     — список разрешений из xrandr, кнопка «Применить».
+      – «О системе» — сведения о Kernelli OS (os-release, версия).
+    Запуск: меню (клик по иконке слева на панели) → первая строка
+    «Настройки Kernelli OS»; иконка на рабочем столе; команда
+    kernelli-settings (kernelli-settings --wallpaper — сразу выбор обоев).
+  • ОБОИ: 7 фонов установлены в /usr/share/kernelli/wallpapers (загруженные
+    пользователем картинки: waves, circles, gradient, matrix, mesh, stars,
+    triangles). По умолчанию остаётся белый стол.
+  • АУДИО (проверено end-to-end в QEMU): цепочка приложение → PulseAudio →
+    ALSA (HDA Intel) → QEMU-драйвер файла: paplay «Front Center» дошёл до
+    устройства (пик записи ~35% полной шкалы, паузы между фразами видны).
+    Сервис xmd-audio.service из 1.4.2 работает корректно.
+  • ALSA → PulseAudio: /etc/asound.conf — дефолтное устройство ALSA теперь
+    type pulse (libasound2-plugins установлен). Все ALSA-приложения
+    (aplay, VLC в ALSA-режиме, legacy-программы) звучат через системный
+    PulseAudio — конфликтов «устройство занято» больше нет.
+  • ВЕРСИЯ: брендинг поднят до Kernelli OS 1.5.0 (os-release, issue, motd,
+    lsb-release).
+  • ПАНЕЛЬ tint2: исправлена давняя ошибка прозрачности — фоны tint2
+    нумеруются с id 1 (id 0 — встроенный прозрачный/чёрный). Теперь панель,
+    кнопка меню и панель задач всегда БЕЛЫЕ и непрозрачные — на тёмных
+    обоях панель больше не «исчезает».
+
+  ВАЖНО ПРО ЗВУК В QEMU (у кого «только писк»):
+  QEMU ПО УМОЧАНИЮ НЕ ПОДКЛЮЧАЕТ ЗВУКОВУЮ КАРТУ — PC-спикер (писк) есть,
+  а HDA нет, поэтому VLC/Firefox молчат. Запускайте со звуковой картой:
+    qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2048 \
+      -audiodev pa,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
+      -cdrom icelive.iso
+  (или используйте приложенный скрипт run-kernelli-qemu.sh)
+  VirtualBox: Настройки ВМ → Аудио → включить, контроллер «Intel HD Audio»
+  (гость определяет его через snd-hda-intel и звучит сразу).
+  Проверка в госте: pavucontrol (должен быть порт/устройство вывода) или
+  пункт GRUB «Диагностика: звук, сеть, приложения» (PAPLAY-OK = звук есть).
+
+ЧТО НОВОГО В 1.4.2 — ИСПРАВЛЕНИЕ ЗВУКА (исправление: «звука нет нигде,
+  только писк xterm»)
+  • ПРИЧИНА 1: пользователь pulse не состоял в группе audio — системный
+    PulseAudio не мог открыть /dev/snd и создавал только null-sink: звук
+    «воспроизводился» в никуда. Теперь audio:x:29:root,user,pulse.
+  • ПРИЧИНА 2: PA стартовал раньше, чем привязывалась звуковая карта —
+    udev-monitor PA падал («Failed to get udev device object from monitor»)
+    и карта никогда не добавлялась. Новая служба xmd-audio.service стартует
+    строго ПОСЛЕ sound.target (карта привязана) и делает alsactl init 0 —
+    миксеры реальных карт размучиваются.
+  • СТРАХОВКА: если через 6/16 с после старта реального sink'а нет
+    (поздняя SOF/USB-карта на ноутбуке), автоматически догружается
+    module-detect — перечисление карт напрямую через ALSA, без udev.
+  • system.pa: tsched=0 (стабильнее на реальных ноутбуках) и
+    module-switch-on-port-available (авто-переключение наушники/колонки).
+  • Заодно: восстановлен обрезанный deb-кеш сборки, dpkg-статус регенерирован.
+
+ЧТО НОВОГО В 1.4.1 — ПОЛНАЯ РУСИФИКАЦИЯ
+  • ЛОКАЛЬ: ru_RU.UTF-8 собирается localedef самой системы (glibc 2.41,
+    12 секций LC_*). Терминал (xterm/bash), apt/dpkg/systemd, ошибки — всё
+    по-русски; раскладка us/ru (Alt+Shift).
+  • ПРИЛОЖЕНИЯ: pcmanfm, openbox, nm-applet, pavucontrol, mousepad, nano,
+    VLC (vlc-l10n), GTK/libfm/glib — русские интерфейсы.
+  • FIREFOX ESR — русский интерфейс через firefox-esr-l10n-ru.
+  • ДОКУМЕНТАЦИЯ: manpages-ru, hunspell-ru (проверка орфографии Mousepad).
+  • XMD Recovery — bash в recovery тоже по-русски (локаль в xmd.squashfs).
+
+ЧТО НОВОГО В 1.4 (ЗВУК, ВИДЕО, ИНТЕРНЕТ, FIREFOX, РЕДАКТОР)
+  • ЗВУК: PulseAudio 17 в системном режиме — звук во Firefox/VLC сразу
+    после загрузки (сокет /var/run/pulse/native, anonymous-доступ).
+    Микшер pavucontrol — меню «Мультимедиа».
+  • ВИДЕО/МУЗЫКА: VLC 3.0 — H.264/H.265/MP3/FLAC/MKV/AVI...
+  • ИНТЕРНЕТ: NetworkManager (Ethernet и Wi-Fi сами, апплет в трее),
+    Wi-Fi-прошивки Intel/Realtek/Atheros/Broadcom, DNS 1.1.1.1/8.8.8.8.
+  • FIREFOX ESR (рус. интерфейс) + Surf/NetSurf как лёгкая альтернатива.
+  • ТЕКСТОВЫЙ РЕДАКТОР: Mousepad (GUI), nano (терминал).
+  • GRUB: пункт «Диагностика: звук, сеть, приложения» (xmd-media-diag).
+
+СОСТАВ (два файла)
+  icelive.iso — гибридный образ: BIOS — GRUB 2.12 (рус. меню поверх фона
+                с логотипом K), UEFI — свой загрузчик BBTK (splash, F9/Shift
+                — recovery) + GRUB-EFI. Пункты: обычный запуск, Kernel Panic
+                (демо), XMD Recovery: Shell / Устранение ошибок,
+                Диагностика: звук/сеть/приложения,
+                Проверка: настройки GTK3 + звук, Проверка: смена обоев,
+                перезагрузка, выключение.
+  icelive.img — диск GPT: p1 ESP (BBTK + GRUB-EFI + ядро + initrd),
+                p2 ROOT (rootfs.squashfs ~854M), p3 XMDROOT (recovery).
+                Записывается на флешку целиком.
+
+СИСТЕМА
+  Ядро 6.12.117, ~840 пакетов Debian 13. WM — Openbox 3.6 (Clearlooks),
+  панель tint2 ВНИЗУ (белая, tray), рабочий стол pcmanfm (белые обои,
+  иконки ~/Desktop). МЕНЮ — jgmenu (клик по иконке слева на панели или
+  Alt+M): Настройки Kernelli OS, Системные / Пользовательские / Интернет /
+  Мультимедиа. Окна: перетаскивание, [_][□][✕], максимизация, resize,
+  Alt+drag, Alt+Tab, Alt+F4.
+  XMD: xmd-services — службы systemd со статусом и кнопками; CLI xmd:
+  status | recovery | panic | help.
+  ШРИФТЫ: DejaVu Sans/Sans Mono, Terminus (консоль), unicode.pf2 (GRUB).
+  Локаль ru_RU.UTF-8 (полная), раскладка us/ru (Alt+Shift).
+  ЗВУК — PulseAudio 17 (system-mode) + pavucontrol + ALSA→PA (asound.conf).
+  СЕТЬ — NetworkManager, Wi-Fi-прошивки, curl.
+  СКОРОСТЬ — squashfs ZSTD, zram-swap, sysctl-тюнинг, preempt=full/threadirqs.
+
+XMD RECOVERY (вход)
+  • GRUB: «XMD Recovery: Shell» / «Устранение ошибок»
+  • UEFI/BBTK: F9 или Shift в splash; из системы: команда «xmd recovery»
+  • В recovery: shell (bash, промпт xmd-recovery:>), меню: Shell / fsck /
+    Журналы / Графика VESA / Язык RU/EN / Перезагрузка.
+
+ПАНИКА ЯДРА — GRUB «Демонстрация Kernel Panic» или команда «xmd panic».
+
+ЗАПИСЬ НА ФЛЕШКУ
+  Linux/macOS: dd if=icelive.img of=/dev/sdX bs=4M status=progress
+  Windows: Rufus / balenaEtcher (.img, GPT)  |  ISO: dd или Rufus
+  QEMU со звуком: bash run-kernelli-qemu.sh icelive.iso
+  QEMU без звука: qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 2048 icelive.iso
+
+БРЕНДИНГ: ОС называет себя Kernelli OS 1.5.0 (/etc/os-release NAME/ID=kernelli,
+PRETTY_NAME, lsb-release, motd, /etc/issue, вендор dpkg, hostname «kernelli»).
+Базовые пакеты Debian сохранены (ID_LIKE=debian, /etc/debian_version).
+
+sha256 (сборка 2026-12-25, 1.5.0 — настройки GTK3 + обои + аудио проверено):
+1bb20e4fcf83e42649a6c2a9d66038ee8a30f47f6fb3e62e415eef934407d963  icelive.iso
+eb30224c08fa63134aca6824841aed0adbf545fbf17afa0bb96f910f3cb0dbe0  icelive.img
