@@ -1,100 +1,85 @@
-# Kernelli OS
+# Kernelli OS 1.4.2
 
-Мини live-дистрибутив Linux с графической сессией X11, собственной recovery-системой и быстрым запуском. Внутреннее имя сборки — `icelive`.
+Мини Linux live-система с графическим рабочим столом, своим UEFI-загрузчиком
+и системой восстановления. Базируется на Debian 13 (trixie), ~840 пакетов,
+ядро 6.12.117. Полностью русифицирована: интерфейс, приложения, терминал.
 
-Базируется на Debian 13 (trixie), ~800 пакетов, ядро 6.12.117. Система называет себя **Kernelli OS** (`/etc/os-release`, hostname `kernelli`), при этом сохраняется совместимость с пакетной базой Debian (`ID_LIKE=debian`).
+![desktop](docs/screenshot-desktop.png)
 
-![Рабочий стол Kernelli OS](docs/screenshot-desktop.png)
+## Особенности
 
-## Возможности
+- **Свой UEFI-загрузчик BBTK** (C, без GRUB на основном пути): сплэш с логотипом
+  K, меню F9/Shift → XMD Recovery. BIOS — GRUB 2.12 с русским меню.
+- **X11-сессия**: Openbox (перетаскивание окон, Alt+F4), панель tint2, меню
+  jgmenu, рабочий стол pcmanfm — всё на русском.
+- **XMD Recovery** — отдельный recovery-раздел (xmd.squashfs): root-shell
+  с исправлением ошибок ФС (e2fsck/fsck.vfat), журналами и восстановлением
+  загрузки; попадание — F9/Shift в сплэше BBTK или пункт GRUB.
+- **Аудио**: PulseAudio в системном режиме (сокет /var/run/pulse/native),
+  alsactl init + размутирование, авто-догрузка module-detect для «поздних»
+  карт (SOF/USB). Микшер pavucontrol. Прошивки SOF/iwlwifi/Realtek/Atheros/Broadcom.
+- **Медиа/сеть**: VLC 3.0, Firefox ESR (рус.), Mousepad, nano, NetworkManager
+  + nm-applet (Ethernet/Wi-Fi), resolv через NM с резервными DNS.
+- **Диагностика**: пункт GRUB «Диагностика: звук, сеть, приложения»
+  (xmd-media-diag: aplay/pactl/paplay, nmcli, DNS, HTTP) и демо Kernel Panic.
+- **Брендинг**: система называет себя Kernelli OS (/etc/os-release, lsb-release,
+  motd, hostname), а не Debian.
 
-- **Загрузка**: гибридный ISO (BIOS — GRUB 2.12 с русским меню поверх фоновой картинки, UEFI — собственный загрузчик **BBTK** со сплешем и recovery по F9/Shift, далее GRUB-EFI).
-- **Диск**: образ GPT из трёх разделов — `p1` ESP (BBTK + GRUB-EFI + ядро + initrd), `p2` ROOT (rootfs.squashfs ~848M), `p3` XMDROOT (запасное ядро, загрузчики, `xmd.squashfs` — recovery).
-- **Рабочий стол**: Openbox 3.6 (Clearlooks) + панель tint2 внизу (трей для nm-applet) + меню jgmenu; рабочий стол — pcmanfm (иконки, «Создать папку/файл»).
-- **Окна**: перетаскивание за заголовок, кнопки `[_][□][✕]`, двойной клик — максимизация, resize за рамки/углы, Alt+drag, Alt+Tab, Alt+F4.
-- **XMD Recovery**: пункты меню «XMD Recovery: Shell» / «Устранение ошибок»; внутри — нормальный bash-shell с цветным промптом, `xmd-fix` реально чинит ФС (fsck -fy ext2/3/4, fsck.vfat) и сбрасывает recovery-флаг `xmd.flag`.
-- **XMD-службы**: окно «Службы системы» (Xlib+Xft) со статусом systemd-служб и кнопками Запустить/Остановить/Перезапустить/Обновить (Alt+S); CLI-утилита `xmd` (status | recovery | panic | help).
-
-![Окно служб XMD](docs/screenshot-xmd-services.png)
-
-- **Звук**: PulseAudio 17 (system-mode) + pavucontrol; ALSA-громкость поднимается автоматически, прошивки SOF для современных ноутбуков.
-- **Видео/музыка**: VLC 3.0 (H.264/H.265/MP3/FLAC/MKV/AVI...).
-- **Интернет**: NetworkManager (Ethernet и Wi-Fi настраиваются сами), апплет в трее, Wi-Fi-прошивки Intel/Realtek/Atheros/Broadcom, DNS с резервами 1.1.1.1/8.8.8.8, curl, Firefox ESR (русский интерфейс), лёгкие surf/NetSurf как альтернатива.
-- **Редактор**: Mousepad (GUI), nano (консоль).
-- **Диагностика**: пункт меню GRUB «Диагностика: звук, сеть, приложения» и команда `xmd-media-diag` (aplay/pactl/paplay, проверка приложений, nmcli, DNS, HTTP).
-- **Скорость**: squashfs с сжатием zstd (быстрая декомпрессия), zram-swap (zstd, 50 % RAM), sysctl-тюнинг, I/O-планировщик `none` для flash/SSD, journald volatile, `preempt=full`/`threadirqs`.
-- **Локализация**: ru_RU.UTF-8 (полная), раскладка us/ru (Alt+Shift), шрифты DejaVu/Terminus, консольный шрифт Terminus.
-
-![Меню jgmenu](docs/screenshot-menu.png)
-
-## Меню загрузки
-
-1. Запуск Kernelli OS (X11: Openbox + tint2)
-2. Демонстрация Kernel Panic (текстовый режим)
-3. XMD Recovery: Shell
-4. XMD Recovery: Устранение ошибок
-5. Диагностика: звук, сеть, приложения
-6. Перезагрузка / Выключение
-
-## Запись на флешку
+## Сборка
 
 ```bash
-# Linux/macOS (образ диска целиком)
-dd if=icelive.img of=/dev/sdX bs=4M status=progress
-# Windows: Rufus / balenaEtcher (.img, GPT)
-```
+# 1) deb-кеш Debian 13 (main + non-free-firmware + non-free)
+python3 scripts/fetch_debs.py scripts/manifest_full.txt --include-installed
 
-## Запуск в QEMU
-
-```bash
-qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 2048 icelive.iso
-```
-
-## Сборка из исходников
-
-Готовые бинарные образы (ISO/IMG) крупнее 100 МБ, поэтому в git они не входят — публикуются в Releases (или собираются по шагам ниже).
-
-```bash
-# 0) инструменты сборки (xorriso, mksquashfs, grub, mtools, kmod...)
-python3 scripts/fetch_debs.py scripts/manifest_tools.txt --include-installed
+# 2) инструменты сборки (mksquashfs/xorriso/mtools/grub-mkimage/qemu) в build/tools
 bash scripts/restore_tools.sh
 
-# 1) dev-заголовки X11/Xft для xmd-services
-python3 scripts/fetch_debs.py build/devhdr.manifest --extract build/hosttools --include-installed
-
-# 2) полный набор пакетов rootfs (~840 deb'ов, качается в build/debs)
-python3 scripts/fetch_debs.py scripts/manifest_full.txt --include-installed
-python3 scripts/fetch_debs.py scripts/manifest_media.txt --include-installed
-python3 scripts/fetch_debs.py scripts/manifest_kernel.txt --include-installed
-
-# 3) сборка: rootfs -> ядро+depmod -> локаль -> конфиги -> брендинг
-#    -> initramfs (если нет build/initrd.xz) -> squashfs(zstd) -> xmd.squashfs -> ISO -> IMG
+# 3) полная пересборка: rootfs -> ядро -> локаль -> конфиги -> squashfs -> ISO -> IMG
 bash scripts/rebuild_all.sh
-```
 
-Требования: Linux x86_64, ~7 ГБ свободного места на диске, доступ к deb.debian.org. Результат: `build/icelive.iso`, `build/icelive.img`.
+# 4) загрузочный тест в QEMU (BIOS/UEFI, serial-лог: build/boot-test-*.log)
+bash scripts/boot_qemu.sh bios iso
+bash scripts/boot_qemu.sh uefi iso
+```
 
 Ключевые скрипты:
 
-| Скрипт | Назначение |
+| Файл | Назначение |
 | --- | --- |
-| `scripts/rebuild_all.sh` | полный конвейер сборки (rootfs → ISO → IMG) |
-| `scripts/fetch_debs.py` | загрузка deb-пакетов по манифесту с рекурсивным разрешением зависимостей |
-| `scripts/configure_rootfs.sh` | пользователи, nsswitch, X, sudo, локаль, темы |
-| `scripts/install_xmd_config.sh` | openbox/tint2/jgmenu, XMD-утилиты, медиа-диагностика |
-| `scripts/tune_speed.sh` | zram, sysctl, I/O-планировщики — ускорение live-системы |
-| `scripts/branding.sh` | брендинг Kernelli OS (os-release, issue, motd, hostname) |
-| `scripts/build_xmd.sh` | recovery-образ xmd.squashfs (shell + fsck) |
-| `scripts/build_iso.sh` | гибридный ISO (GRUB BIOS + BBTK/GRUB-EFI) |
-| `scripts/build_img.sh` | образ диска GPT (ESP/ROOT/XMDROOT) |
-| `scripts/bbtk/` | исходники и EFI-файлы загрузчика BBTK |
-| `scripts/xmd/xmd-services.c` | окно «Службы системы» (Xlib+Xft) |
+| `scripts/rebuild_all.sh` | полный конвейер сборки (rootfs → ISO + IMG) |
+| `scripts/fetch_debs.py` | загрузка deb-кеша по манифесту с разрешением зависимостей |
+| `scripts/incremental_fill.py` | дозапаковка догруженных пакетов в готовую rootfs + dpkg status |
+| `scripts/install_xmd_config.sh` | конфигурация системы: X-сессия, аудио (xmd-audio.service), меню, локаль |
+| `scripts/build_iso.sh` | гибридный ISO (BIOS GRUB + UEFI BBTK) |
+| `scripts/build_img.sh` | GPT-образ диска для флешки (ESP + ROOT + XMDROOT) |
+| `scripts/build_xmd.sh` | recovery-образ xmd.squashfs |
+| `scripts/boot_qemu.sh`, `scripts/qmp_act.py` | автотесты в QEMU (скриншоты, клики, ввод) |
 
-## Тесты
+Аудио-конвейер: `xmd-audio.service` стартует PulseAudio строго после
+`sound.target` (иначе udev-monitor PA не увидит карту — см. историю 1.4.2),
+`alsactl init 0` размучивает миксеры; если реального sink'а нет через 6/16 с —
+догружается `module-detect`. Проверка: `xmd-media-diag` в гостевой системе.
 
-`scripts/test_boot.sh`, `scripts/test_xmd.py`, `scripts/boot_qemu.sh` + `scripts/qmp_act.py` — автоматический запуск в QEMU (BIOS/UEFI) с проверкой загрузки по serial-логу и управлением через QMP (скриншоты, клики, drag).
+## История версий
 
-![Перетаскивание окна за заголовок](docs/screenshot-window-drag.png)
+- **1.4.2** — исправление звука: pulse в группе audio, старт PA после
+  sound.target, fallback module-detect, tsched=0; восстановлен deb-кеш.
+- **1.4.1** — полная русификация: localedef ru_RU.UTF-8, Firefox l10n-ru,
+  vlc-l10n, manpages-ru, русские меню/сообщения.
+- **1.4** — звук (PulseAudio+pavucontrol), VLC, NetworkManager+nm-applet,
+  Firefox ESR, Mousepad, диагностика из GRUB.
+- **1.0** — база: BBTK, XMD recovery, Openbox+Tint2+jgmenu, брендинг Kernelli OS.
 
----
-*Kernelli OS 1.4 · сборка 2025-12 · ядро 6.12.117 · Debian 13 (trixie)*
+## Выпущенные образы
+
+- `icelive.iso` — гибридный ISO (BIOS GRUB / UEFI BBTK), ~1.2 ГБ
+- `icelive.img` — GPT-диск для записи на флешку целиком, ~1.4 ГБ
+
+sha256 (сборка 2026-12-25):
+
+```
+1954ae8a23f1dc32e286b68fb22ba55a0b74392d514ac3f53a2a9940e0e43b26  icelive.iso
+c042ee752b7615d439f3e4dfc09a4e100143d08294a104342b34c079f2f33366  icelive.img
+```
+
+![terminal](docs/screenshot-terminal-ru.png)

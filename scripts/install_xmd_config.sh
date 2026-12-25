@@ -25,9 +25,12 @@ grep -qs '^pulse:' "$R/etc/passwd" || {
   grep -qs '^pulse:' "$R/etc/group" || echo 'pulse:x:102:' >> "$R/etc/group"
 }
 grep -qs '^pulse-access:' "$R/etc/group" || echo 'pulse-access:x:103:' >> "$R/etc/group"
-for g in audio pulse-access; do
-  grep -qs "^$g:" "$R/etc/group" && sed -i "s/^$g:\([^:]*\):\([^:]*\):$/$g:\1:\2:root,user,pulse/" "$R/etc/group"
-done
+# ВАЖНО: pulse ДОЛЖЕН состоять в audio — иначе системный PulseAudio не откроет
+# /dev/snd (они root:audio 0660) и появится только null-sink: звук «воспроизводится»,
+# но не слышен (баг 1.4/1.4.1: sed ниже срабатывал только на пустой список).
+# Заменяем список участников целиком — работает и для пустого, и для непустого.
+sed -i -E 's/^(audio:[^:]*:[^:]*):.*/\1:root,user,pulse/' "$R/etc/group"
+sed -i -E 's/^(pulse-access:[^:]*:[^:]*):.*/\1:root,user,pulse/' "$R/etc/group"
 mkdir -p "$R/run/polkitd" "$R/var/lib/polkit-1"
 mkdir -p "$R/etc/sudoers.d"
 rm -f "$R/etc/sudoers.d/90-xmd"
@@ -428,16 +431,15 @@ xset m 1 1
 # русский язык в X11: us/ru переключение Alt+Shift
 setxkbmap -layout us,ru -option grp:alt_shift_toggle,grp_led:scroll 2>/dev/null
 echo OPENBOX-STARTED > /dev/console 2>/dev/null || true
-# звук: ALSA громкость + PulseAudio (Firefox/VLC/система)
+# звук: миксеры ALSA в рабочее состояние (PulseAudio уже запущен службой
+# xmd-audio.service при загрузке — сокет /var/run/pulse/native)
+/usr/sbin/alsactl init 0 >/dev/null 2>&1 || true
 amixer sset Master 100% unmute >/dev/null 2>&1 || true
 amixer sset PCM 100% unmute >/dev/null 2>&1 || true
 # XDG runtime-каталог (logind замаскирован — создаём сами) + сессионный D-Bus
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
 mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null; chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
 eval "$(dbus-launch --sh-syntax --exit-with-session 2>/dev/null)" >/dev/null 2>&1 || true
-# PulseAudio в системном режиме (сокет /var/run/pulse/native для всех пользователей)
-mkdir -p /var/run/pulse /run/user/1000; chmod 755 /var/run/pulse; chown 1000:1000 /run/user/1000 2>/dev/null
-( sleep 1; pulseaudio --system --daemonize >/tmp/pulse.log 2>&1 ) &
 # апплет NetworkManager в трее панели (сеть/Wi-Fi, manage — щелчком по значку)
 ( sleep 3; nm-applet >/tmp/nm-applet.log 2>&1 ) &
 # рабочий стол pcmanfm: белый фон, иконки ~/Desktop, правый клик — Создать папку/файл
@@ -467,13 +469,13 @@ hsetroot -solid "#ffffff"
 xsetroot -cursor_name left_ptr
 xset m 1 1
 setxkbmap -layout us,ru -option grp:alt_shift_toggle,grp_led:scroll 2>/dev/null
-# звук: ALSA громкость + PulseAudio + D-Bus-сессия + апплет сети
+# звук: миксеры ALSA (PulseAudio запущен службой xmd-audio.service при загрузке)
+/usr/sbin/alsactl init 0 >/dev/null 2>&1 || true
 amixer sset Master 100% unmute >/dev/null 2>&1 || true
 amixer sset PCM 100% unmute >/dev/null 2>&1 || true
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
 mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null; chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
 eval "$(dbus-launch --sh-syntax --exit-with-session 2>/dev/null)" >/dev/null 2>&1 || true
-( sleep 1; mkdir -p /var/run/pulse /run/user/1000; chmod 755 /var/run/pulse; pulseaudio --system --daemonize >/tmp/pulse.log 2>&1 ) &
 ( sleep 3; nm-applet >/tmp/nm-applet.log 2>&1 ) &
 pcmanfm --desktop --profile default >/tmp/pcmanfm.log 2>&1 &
 tint2 -c /etc/tint2/xmd.tint2rc >/tmp/tint2.log 2>&1 &
@@ -690,7 +692,9 @@ mkdir -p "$R/var/lib/pulse" "$R/var/run/pulse" "$R/etc/pulse"
 cat > "$R/etc/pulse/system.pa" <<'PAPA'
 #!/usr/bin/pulseaudio -nF
 # Kernelli OS: PulseAudio в системном режиме (live-система, X-сессия root)
-load-module module-udev-detect
+# tsched=0 — стабильнее на реальных ноутбуках (SOF/HDA); порты — авто-переключение
+load-module module-udev-detect tsched=0
+load-module module-switch-on-port-available
 load-module module-native-protocol-unix auth-anonymous=1 socket=/var/run/pulse/native
 load-module module-always-sink
 PAPA
@@ -700,6 +704,32 @@ default-server = unix:/var/run/pulse/native
 autospawn = no
 PAPA
 chown -R 102:102 "$R/var/lib/pulse" 2>/dev/null || true
+
+# ---------- 17c. Служба аудио: системный PulseAudio при загрузке (до X) ----------
+# ВАЖНО (баг 1.4.2 «только писк»): PA обязан стартовать ПОСЛЕ sound.target —
+# раньше карта ещё не привязана, udev-monitor PA падал («Failed to get udev
+# device object from monitor») и карта никогда не добавлялась — оставался
+# только null-sink, звук «воспроизводился» в никуда.
+# Страховка: через 6с и 16с проверяем наличие alsa_output; если udev-detect
+# не увидел карту — догружаем module-detect (перечисление карт напрямую через
+# ALSA, без udev) — покрывает и поздние SOF/USB-карты на реальном железе.
+cat > "$R/etc/systemd/system/xmd-audio.service" <<'EOF'
+[Unit]
+Description=Kernelli OS audio: system PulseAudio + ALSA mixer init
+After=dbus.service systemd-udevd.service sound.target alsa-restore.service
+Wants=dbus.service sound.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c '/usr/sbin/alsactl init 0 >/dev/null 2>&1 || true; /usr/bin/amixer sset Master 100% unmute >/dev/null 2>&1 || true; /usr/bin/amixer sset PCM 100% unmute >/dev/null 2>&1 || true; exec /usr/bin/pulseaudio --system --daemonize'
+ExecStartPost=-/bin/sh -c 'sleep 6; /usr/bin/pactl list short sinks | grep -q alsa_output || /usr/bin/pactl load-module module-detect'
+ExecStartPost=-/bin/sh -c 'sleep 10; /usr/bin/pactl list short sinks | grep -q alsa_output || /usr/bin/pactl load-module module-detect'
+Restart=on-failure
+RestartSec=2
+[Install]
+WantedBy=multi-user.target
+EOF
+ln -sfn /etc/systemd/system/xmd-audio.service "$R/etc/systemd/system/multi-user.target.wants/xmd-audio.service"
 
 # resolv.conf — обычный файл с резервными DNS; NM перезапишет его по DHCP
 rm -f "$R/etc/resolv.conf"
@@ -766,8 +796,13 @@ cat > "$R/usr/local/bin/xmd-media-diag" <<'EOF'
 echo "=== MEDIA-TEST: ЗВУК ==="
 aplay -l 2>&1 | sed -n '1,7p'
 echo "-- PulseAudio --"
+id
+echo "-- /dev/snd --"
+ls -la /dev/snd/ 2>&1 | head -7
 pactl info 2>&1 | grep -E 'Server Name|Default Sink' || echo "pactl: нет связи"
 pactl list short sinks 2>&1 | head -4
+echo "-- группы (audio обязана содержать pulse) --"
+getent group audio pulse 2>&1
 echo "-- воспроизведение --"
 paplay /usr/share/sounds/alsa/Front_Center.wav 2>&1 && echo "PAPLAY-OK"
 echo "=== MEDIA-TEST: ПРИЛОЖЕНИЯ ==="

@@ -1,0 +1,11 @@
+# Русификация Kernelli OS: языковые пакеты
+firefox-esr-l10n-ru
+manpages-ru
+util-linux-locales
+hunspell-ru
+# поиск vlc.mo (переводы VLC)
+vlc-bin
+vlc-data
+vlc
+libvlccore9
+vlc-plugin-qt

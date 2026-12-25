@@ -2,7 +2,7 @@
 # Гибридный ISO: UEFI через BBTK (свой загрузчик), BIOS через GRUB (fallback)
 # efi.img (FAT) содержит BBTK + vmlinuz + initrd.xz — BBTK читает их из своего тома
 set -e
-B=/home/z/my-project/build
+B=/tmp/my-project/build
 R=$B/rootfs
 ISO=$B/isotree
 # vmlinuz: из build/kernel (если rootfs уже удалена после сборки squashfs) либо из rootfs
@@ -14,7 +14,7 @@ export PATH="$B/tools/bin/usr/bin:$B/tools/bin/usr/sbin:$PATH"
 export LD_LIBRARY_PATH="$B/tools/bin/usr/lib/x86_64-linux-gnu:$B/tools/bin/lib/x86_64-linux-gnu"
 GRUB_PC="$B/tools/bin/usr/lib/grub/i386-pc"
 
-BBTK=/home/z/my-project/scripts/bbtk/bootx64.efi
+BBTK=/tmp/my-project/scripts/bbtk/bootx64.efi
 [ -e "$BBTK" ] || { echo "нет BBTK bootx64.efi"; exit 1; }
 [ -f "$B/xmd.squashfs" ] || { echo "нет xmd.squashfs — сначала build_xmd.sh"; exit 1; }
 
@@ -105,9 +105,9 @@ truncate -s 32M "$ISO/boot/efi.img"
 mformat -i "$ISO/boot/efi.img" -C -t 64 -h 16 -s 63 ::
 mmd -i "$ISO/boot/efi.img" ::/efi ::/efi/boot ::/boot
 mcopy -i "$ISO/boot/efi.img" "$BBTK" ::/efi/boot/bootx64.efi
-mcopy -i "$ISO/boot/efi.img" /home/z/my-project/scripts/bbtk/grub/grubn.efi ::/efi/boot/grubn.efi
-mcopy -i "$ISO/boot/efi.img" /home/z/my-project/scripts/bbtk/grub/grubs.efi ::/efi/boot/grubs.efi
-mcopy -i "$ISO/boot/efi.img" /home/z/my-project/scripts/bbtk/grub/grubf.efi ::/efi/boot/grubf.efi
+mcopy -i "$ISO/boot/efi.img" /tmp/my-project/scripts/bbtk/grub/grubn.efi ::/efi/boot/grubn.efi
+mcopy -i "$ISO/boot/efi.img" /tmp/my-project/scripts/bbtk/grub/grubs.efi ::/efi/boot/grubs.efi
+mcopy -i "$ISO/boot/efi.img" /tmp/my-project/scripts/bbtk/grub/grubf.efi ::/efi/boot/grubf.efi
 mcopy -i "$ISO/boot/efi.img" "$ISO/boot/vmlinuz"   ::/boot/vmlinuz
 mcopy -i "$ISO/boot/efi.img" "$ISO/boot/initrd.xz" ::/boot/initrd.xz
 echo "efi.img содержимое:"; mdir -i "$ISO/boot/efi.img" ::/efi/boot ::/boot | grep -E "efi|vmlinuz|initrd"

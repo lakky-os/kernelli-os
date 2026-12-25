@@ -25,14 +25,12 @@ export LD_LIBRARY_PATH="$B/tools/kmod/usr/lib/x86_64-linux-gnu"
 "$B/tools/kmod/usr/sbin/depmod" -b "$R" 6.12.117+deb13-amd64
 unset LD_LIBRARY_PATH
 
-echo "=== [3/10] локаль ru_RU.UTF-8 ==="
-mkdir -p "$B/loc-src"
-dpkg-deb -x "$B"/debs/locales_*.deb "$B/loc-src"
-gunzip -c "$B/loc-src/usr/share/i18n/charmaps/UTF-8.gz" > "$B/loc-src/charmap.UTF-8"
-[ -f "$B/loc-src/i18n_redirect.so" ] || gcc -shared -fPIC -o "$B/loc-src/i18n_redirect.so" "$S/i18n_redirect.c" -ldl
-LD_PRELOAD="$B/loc-src/i18n_redirect.so" localedef --no-archive --prefix="$R" \
-  -i ru_RU -f "$B/loc-src/charmap.UTF-8" ru_RU.UTF-8 || true
-ls "$R/usr/lib/locale/" | head -2
+echo "=== [3/10] локаль ru_RU.UTF-8 (localedef самой rootfs — версия glibc совпадает) ==="
+LP="$R/usr/lib/x86_64-linux-gnu:$R/lib/x86_64-linux-gnu"
+I18NPATH="$R/usr/share/i18n" "$R/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2" \
+  --library-path "$LP" "$R/usr/bin/localedef" --no-archive --prefix="$R" \
+  -i ru_RU -f UTF-8 -c ru_RU.UTF-8
+ls "$R/usr/lib/locale/ru_RU.utf8/" | head -3
 
 echo "=== [4/10] обои (белый стол), кеш pixbuf/mime ==="
 mkdir -p "$R"/usr/share/backgrounds "$R"/usr/share/icons

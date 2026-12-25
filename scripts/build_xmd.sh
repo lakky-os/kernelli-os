@@ -17,10 +17,35 @@ SQ="$B/tools/bin/usr/bin/mksquashfs"
 export PATH="$B/tools/bin/usr/bin:$B/tools/bin/usr/sbin:$PATH"
 export LD_LIBRARY_PATH="$B/tools/bin/usr/lib/x86_64-linux-gnu:$B/tools/bin/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-echo "=== [1/5] копия в xmdroot (unsquashfs с исключением тяжёлых каталогов) ==="
+echo "=== [1/5] копия в xmdroot (unsquashfs С ИСКЛЮЧЕНИЯМИ тяжёлых каталогов) ==="
 rm -rf "$X"
 mkdir -p "$X"
-unsquashfs -d "$X" -f "$B/iso-root.squashfs" >/dev/null 2>&1
+# исключаем тяжёлое ещё на этапе распаковки (экономия ~1.5 ГБ temp):
+cat > "$B/xmd-excludes.txt" <<'EOF'
+usr/lib/modules
+usr/lib/python3*
+usr/bin/python3*
+usr/share/doc
+usr/share/man
+usr/share/info
+usr/share/gtk-doc
+usr/lib/x86_64-linux-gnu/libwebkit2gtk*
+usr/lib/firmware
+usr/lib/firefox-esr
+usr/bin/firefox-esr
+usr/lib/x86_64-linux-gnu/vlc
+usr/share/vlc
+usr/share/icons/gnome
+usr/lib/x86_64-linux-gnu/libQt5*
+usr/lib/x86_64-linux-gnu/gstreamer-1.0
+usr/lib/x86_64-linux-gnu/libav*
+usr/lib/x86_64-linux-gnu/dri
+usr/lib/x86_64-linux-gnu/girepository-1.0
+usr/share/mime
+usr/bin/surf
+usr/bin/netsurf*
+EOF
+unsquashfs -d "$X" -f -exclude-file "$B/xmd-excludes.txt" "$B/iso-root.squashfs" >/dev/null 2>&1
 
 echo "=== [2/5] обрезка (recovery не нужен webkit/python/доки/модули/локали) ==="
 rm -rf  "$X/usr/lib/modules"
@@ -42,6 +67,8 @@ mkdir -p "$X/usr/share/locale"
 for l in ru RU en en_US; do
   [ -d "$R/usr/share/locale/$l" ] && cp -a "$R/usr/share/locale/$l" "$X/usr/share/locale/" 2>/dev/null || true
 done
+# скомпилированная локаль — чтобы bash/coreutils в recovery говорили по-русски
+[ -d "$R/usr/lib/locale/ru_RU.utf8" ] && cp -a "$R/usr/lib/locale/ru_RU.utf8" "$X/usr/lib/locale/" 2>/dev/null || true
 
 echo "=== [3/5] recovery-конфиг: identity, службы, getty ==="
 # --- identity: Kernelli OS (recovery) ---
