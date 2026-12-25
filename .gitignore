@@ -1,0 +1,13 @@
+# сборочные артефакты и большие бинарники — не для git
+build/
+download/
+upload/
+helenos-build-ia32/
+*.iso
+*.img
+*.squashfs
+*.bundle
+*.wav
+__pycache__/
+*.pyc
+/tmp/

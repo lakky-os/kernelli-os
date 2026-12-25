@@ -1,0 +1,82 @@
+Kernelli OS 1.4 — live-система X11: Openbox + tint2 + jgmenu + XMD recovery
+================================================================================
+(базируется на Debian 13 trixie; система называет себя Kernelli OS, а не Debian)
+
+ЧТО НОВОГО В 1.4 (ЗВУК, ВИДЕО, ИНТЕРНЕТ, FIREFOX, РЕДАКТОР)
+  • ЗВУК: PulseAudio в системном режиме — звук во Firefox/VLC/системе сразу
+    после загрузки (сервер от пользователя pulse, единый сокет
+    /var/run/pulse/native, anonymous-доступ). Микшер громкости pavucontrol —
+    меню «Мультимедиа». ALSA-громкость поднимается автоматически, прошивки
+    SOF — для современных ноутбуков.
+  • ВИДЕО/МУЗЫКА: VLC 3.0 — практически любые форматы
+    (H.264/H.265/MP3/FLAC/MKV/AVI...), меню «Мультимедиа» → «Видеоплеер (VLC)».
+  • ИНТЕРНЕТ: NetworkManager вместо systemd-networkd — Ethernet и Wi-Fi
+    настраиваются сами; апплет в трее панели (щелчок по значку сети — выбор
+    подключения/точки доступа). Wi-Fi-прошивки: Intel (iwlwifi), Realtek,
+    Atheros, Broadcom. DNS через NM с резервными серверами 1.1.1.1/8.8.8.8.
+  • FIREFOX ESR — полноценный браузер с русским интерфейсом (меню «Интернет»,
+    Ctrl+L — адресная строка). Surf и NetSurf оставлены как лёгкая альтернатива.
+  • ТЕКСТОВЫЙ РЕДАКТОР — Mousepad (GUI, меню «Пользовательские»), nano — в
+    терминале.
+  • GRUB: новый пункт «Диагностика: звук, сеть, приложения» (xmd-media-diag:
+    aplay/pactl/paplay, проверка приложений, nmcli, DNS, HTTP).
+  • ДИАГНОСТИКА из сессии: команда xmd-media-diag в терминале.
+  • Также: curl, xdg-utils, dbus-сессия, polkit, glib-схемы (nm-applet).
+
+СОСТАВ (два файла)
+  icelive.iso — гибридный образ: BIOS — GRUB 2.12 (текстовое меню поверх
+                фоновой картинки с логотипом K, русский, шрифт unicode.pf2),
+                UEFI — свой загрузчик BBTK (splash с логотипом K, F9/Shift —
+                recovery), за ним GRUB-EFI с тем же оптимизированным cmdline.
+                Пункты меню: обычный запуск, Kernel Panic (демо), XMD
+                Recovery: Shell, XMD Recovery: Устранение ошибок,
+                ДИАГНОСТИКА: звук/сеть/приложения, перезагрузка, выключение.
+  icelive.img — диск GPT: p1 ESP (FAT32, BBTK + GRUB-EFI + ядро + initrd),
+                p2 ROOT (FAT32, rootfs.squashfs ~848M), p3 XMDROOT (FAT32:
+                запасное ядро, BBTK + GRUB-EFI, xmd.squashfs — recovery).
+                Записывается на флешку целиком.
+
+СИСТЕМА
+  Ядро 6.12.117, ~800 пакетов Debian 13. WM — Openbox 3.6 (Clearlooks),
+  панель — tint2 ВНИЗУ (белая, tray для nm-applet), рабочий стол — pcmanfm
+  (белые обои, иконки ~/Desktop, правый клик — «Создать папку/файл»).
+  МЕНЮ — jgmenu: клик по иконке слева на панели (или Alt+M), разделы
+  Системные / Пользовательские / Интернет / Мультимедиа.
+  Окна: перетаскивание за заголовок, кнопки [_][□][✕], двойной клик —
+  максимизация, resize за рамки/углы, Alt+drag, Alt+Tab, Alt+F4.
+  XMD: xmd-services — X11-приложение (Xlib+Xft): службы systemd со статусом,
+  кнопки Запустить/Остановить/Перезапустить/Обновить (Alt+S). CLI xmd:
+  status | recovery | panic | help.
+  ШРИФТ — DejaVu Sans/Sans Mono (кириллица), Terminus (консоль), unicode.pf2
+  (GRUB). Локаль ru_RU.UTF-8 (полная, 12 секций), раскладка us/ru (Alt+Shift).
+  ЗВУК — PulseAudio 17 (system-mode) + pavucontrol; ALSA-драйверы ядра.
+  Сеть — NetworkManager (nmcli / апплет в трее), Wi-Fi-прошивки
+  Intel/Realtek/Atheros/Broadcom, curl.
+  Скорость (с 1.1): squashfs ZSTD, zram-swap (zstd, 50% RAM), sysctl-тюнинг,
+  I/O-планировщик none для flash/SSD, таймеры apt-daily замаскированы,
+  journald volatile, GTK без a11y-моста, preempt=full/threadirqs.
+
+XMD RECOVERY (вход)
+  • GRUB: пункты «XMD Recovery: Shell» / «XMD Recovery: Устранение ошибок»
+  • UEFI/BBTK: F9 или Shift в splash
+  • Из системы: команда «xmd recovery» (ставит \boot\xmd.flag и перезагружает)
+  • В recovery: нормальный shell (bash, цветной промпт xmd-recovery:>),
+    меню: Shell / Проверка и исправление ошибок (fsck) / Журналы загрузки /
+    Графика VESA / Язык RU/EN / Перезагрузка. xmd-fix умеет реально чинить
+    ФС (fsck -fy ext2/3/4, fsck.vfat) и сбрасывать recovery-флаг.
+
+ПАНИКА ЯДРА — только текстовая: GRUB «Демонстрация Kernel Panic» или
+команда «xmd panic».
+
+ЗАПИСЬ НА ФЛЕШКУ
+  Linux/macOS: dd if=icelive.img of=/dev/sdX bs=4M status=progress
+  Windows: Rufus / balenaEtcher (.img, GPT)  |  ISO: dd или Rufus
+  QEMU: qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 2048 icelive.iso
+
+БРЕНДИНГ: ОС называет себя Kernelli OS 1.0 (/etc/os-release NAME/ID=kernelli,
+PRETTY_NAME, lsb-release, motd, /etc/issue, вендор dpkg, hostname «kernelli»).
+Базовые пакеты Debian сохранены (ID_LIKE=debian, /etc/debian_version).
+
+sha256 (сборка 2026-12-25, файлы также доступны локально в чате):
+f86775df3b73562f5657b4b416382cf7fcde614b9dafd77ee56217e2089c3acd  icelive.iso
+c5c597d54d59f18c3f31dd626cfcd5d61da4579c486f07ae25edad75f9b1f57b  icelive.img

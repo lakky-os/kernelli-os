@@ -1,0 +1,27 @@
+# Kernelli OS 1.4: звук/видео/интернет/приложения
+firefox-esr
+firefox-esr-l10n-ru
+vlc
+networkmanager
+network-manager-gnome
+wpasupplicant
+wireless-regdb
+polkitd
+dbus-x11
+xdg-user-dirs
+xdg-utils
+curl
+alsa-ucm-conf
+pulseaudio
+pulseaudio-utils
+pavucontrol
+volumeicon
+mousepad
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-sof-signed
+firmware-linux-free
+intel-microcode
+amd64-microcode

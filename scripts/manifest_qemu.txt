@@ -1,0 +1,6 @@
+qemu-system-x86
+qemu-system-common
+qemu-system-data
+seabios
+vgabios
+ovmf
