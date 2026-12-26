@@ -30,16 +30,19 @@ else
 fi
 
 echo "=== [2/9] dev-заголовки для сборки приложений (hosttools) ==="
-if [ ! -d "$B/hosttools/usr/include/gtk-3.0" ]; then
-  mkdir -p "$B/hosttools"
-  n=0
-  for d in "$DEBS"/*-dev_*.deb "$DEBS"/pkgconf_*.deb; do
-    [ -e "$d" ] || continue
-    dpkg-deb -x "$d" "$B/hosttools" 2>/dev/null && n=$((n+1))
-  done
-  echo "распаковано dev-пакетов: $n"
-  # runtime-библиотеки для линковки (симлинки libgtk-3.so -> libgtk-3.so.0)
-  RT="libgtk-3-0t64 libatk1.0-0t64 libatspi2.0-0t64 libpango-1.0-0 libpangocairo-1.0-0 \
+PREBUILT="$B/apps-prebuilt"
+if [ -x "$PREBUILT/kernelli-settings" ] && [ -x "$PREBUILT/xmd-services" ]; then
+  echo "hosttools: ПРОПУСК (приложения уже собраны в $PREBUILT)"
+else
+  if [ ! -d "$B/hosttools/usr/include/gtk-3.0" ]; then
+    mkdir -p "$B/hosttools"
+    n=0
+    for d in "$DEBS"/*-dev_*.deb "$DEBS"/pkgconf_*.deb; do
+      [ -e "$d" ] || continue
+      dpkg-deb -x "$d" "$B/hosttools" 2>/dev/null && n=$((n+1))
+    done
+    echo "распаковано dev-пакетов: $n"
+    RT="libgtk-3-0t64 libatk1.0-0t64 libatspi2.0-0t64 libpango-1.0-0 libpangocairo-1.0-0 \
 libpangoft2-1.0-0 libharfbuzz0b libcairo2 libcairo-gobject2 libgdk-pixbuf-2.0-0 \
 libglib2.0-0t64 libpixman-1-0 libpng16-16t64 libfreetype6 libfontconfig1 libexpat1 \
 libbrotli1 libgraphite2 libthai0 libthai-data libdatrie1 libxcb1 libx11-6 libxext6 \
@@ -52,16 +55,17 @@ libfribidi0 libgpg-error0 libbz2-1.0 libudev1 libuuid1 libidn2-0 libunistring5 \
 libhogweed6t64 libnettle8t64 libtasn1-6 libgnutls30t64 libxxf86vm1 libxcb-shm0 \
 libxcb-render0 libxcb-xfixes0 libxcb-shape0 libxkbfile1 libice6 libsm6 \
 libatspi2.0-dev libdbus-1-dev libsystemd-dev"
-  for p in $RT; do
-    d=$(ls "$DEBS"/${p}_*.deb 2>/dev/null | head -1)
-    [ -n "$d" ] && dpkg-deb -x "$d" "$B/hosttools" 2>/dev/null
-  done
-  echo "hosttools: runtime-библиотеки GTK3 unpacked"
-else
-  echo "hosttools: OK"
+    for p in $RT; do
+      d=$(ls "$DEBS"/${p}_*.deb 2>/dev/null | head -1)
+      [ -n "$d" ] && dpkg-deb -x "$d" "$B/hosttools" 2>/dev/null
+    done
+    echo "hosttools: runtime-библиотеки GTK3 unpacked"
+  else
+    echo "hosttools: OK"
+  fi
+  export PKG_CONFIG_PATH="$B/hosttools/usr/lib/x86_64-linux-gnu/pkgconfig:$B/hosttools/usr/lib/pkgconfig:$B/hosttools/usr/share/pkgconfig"
+  export PKG_CONFIG_SYSROOT_DIR="$B/hosttools"
 fi
-export PKG_CONFIG_PATH="$B/hosttools/usr/lib/x86_64-linux-gnu/pkgconfig:$B/hosttools/usr/lib/pkgconfig:$B/hosttools/usr/share/pkgconfig"
-export PKG_CONFIG_SYSROOT_DIR="$B/hosttools"
 
 echo "=== [3/9] rootfs из deb-кеша ==="
 if [ ! -x "$R/usr/bin/xfwm4" ]; then
@@ -126,19 +130,26 @@ XDG_DATA_DIRS="$R/usr/share" "$R/usr/bin/update-mime-database" "$R/usr/share/mim
 unset LD_LIBRARY_PATH
 
 echo "=== [8/9] приложения + конфигурация Kernelli OS 1.6.1 ==="
-# xmd-services (Xlib) и kernelli-settings (GTK3, settings_app161.c)
-gcc -O2 -Wall $(pkgconf --cflags x11 xft 2>/dev/null || true) "$S/xmd/xmd-services.c" \
-    -o "$R/usr/bin/xmd-services" \
-    -L"$R/usr/lib/x86_64-linux-gnu" -L"$R/lib/x86_64-linux-gnu" \
-    -Wl,-rpath-link,"$R/usr/lib/x86_64-linux-gnu:$R/lib/x86_64-linux-gnu" \
-    $(pkgconf --libs x11 xft 2>/dev/null || true)
-echo "xmd-services: $(stat -c%s "$R/usr/bin/xmd-services") байт"
-gcc -O2 -Wall $(pkgconf --cflags gtk+-3.0) "$S/settings_app161.c" \
-    -o "$R/usr/bin/kernelli-settings" \
-    -L"$R/usr/lib/x86_64-linux-gnu" -L"$R/lib/x86_64-linux-gnu" \
-    -Wl,-rpath-link,"$R/usr/lib/x86_64-linux-gnu:$R/lib/x86_64-linux-gnu" \
-    $(pkgconf --libs gtk+-3.0)
-echo "kernelli-settings: $(stat -c%s "$R/usr/bin/kernelli-settings") байт"
+# xmd-services (Xlib) и kernelli-settings (GTK3, settings_app161.c);
+# если приложения уже собраны (apps-prebuilt) — используем их, gcc не нужен
+if [ -x "$PREBUILT/kernelli-settings" ] && [ -x "$PREBUILT/xmd-services" ]; then
+  cp -f "$PREBUILT/kernelli-settings" "$R/usr/bin/kernelli-settings"
+  cp -f "$PREBUILT/xmd-services" "$R/usr/bin/xmd-services"
+  echo "приложения: из apps-prebuilt ($(stat -c%s "$R/usr/bin/kernelli-settings") + $(stat -c%s "$R/usr/bin/xmd-services") байт)"
+else
+  gcc -O2 -Wall $(pkgconf --cflags x11 xft 2>/dev/null || true) "$S/xmd/xmd-services.c" \
+      -o "$R/usr/bin/xmd-services" \
+      -L"$R/usr/lib/x86_64-linux-gnu" -L"$R/lib/x86_64-linux-gnu" \
+      -Wl,-rpath-link,"$R/usr/lib/x86_64-linux-gnu:$R/lib/x86_64-linux-gnu" \
+      $(pkgconf --libs x11 xft 2>/dev/null || true)
+  echo "xmd-services: $(stat -c%s "$R/usr/bin/xmd-services") байт"
+  gcc -O2 -Wall $(pkgconf --cflags gtk+-3.0) "$S/settings_app161.c" \
+      -o "$R/usr/bin/kernelli-settings" \
+      -L"$R/usr/lib/x86_64-linux-gnu" -L"$R/lib/x86_64-linux-gnu" \
+      -Wl,-rpath-link,"$R/usr/lib/x86_64-linux-gnu:$R/lib/x86_64-linux-gnu" \
+      $(pkgconf --libs gtk+-3.0)
+  echo "kernelli-settings: $(stat -c%s "$R/usr/bin/kernelli-settings") байт"
+fi
 
 bash "$S/configure_rootfs.sh" 2>&1 | tail -2
 bash "$S/install_xmd_config.sh" 2>&1 | tail -6

@@ -266,10 +266,16 @@ EOF
 # Alt+drag/Alt+resize, client-menu, Alt+Tab) и накладываем свои настройки:
 # тема Clearlooks, шрифт DejaVu Sans 10, один рабочий стол, хоткеи Kernelli OS.
 mkdir -p "$R/etc/xdg/openbox"
-rm -rf /tmp/obstock && mkdir -p /tmp/obstock
-dpkg-deb -x "$B"/debs/openbox_*.deb /tmp/obstock
-STOCK=/tmp/obstock/etc/xdg/openbox/rc.xml
-[ -f "$STOCK" ] || { echo "!! нет rc.xml в openbox deb"; exit 1; }
+STOCK=""
+if ls "$B"/debs/openbox_*.deb >/dev/null 2>&1; then
+  rm -rf /tmp/obstock && mkdir -p /tmp/obstock
+  dpkg-deb -x "$B"/debs/openbox_*.deb /tmp/obstock
+  STOCK=/tmp/obstock/etc/xdg/openbox/rc.xml
+elif [ -f /tmp/obstock-persist/etc/xdg/openbox/rc.xml ]; then
+  # резерв: эталонный rc.xml, заранее распакованный (когда deb-кеш удалён)
+  STOCK=/tmp/obstock-persist/etc/xdg/openbox/rc.xml
+fi
+[ -n "$STOCK" ] && [ -f "$STOCK" ] || { echo "!! нет эталонного rc.xml (openbox)"; exit 1; }
 python3 - "$STOCK" "$R/etc/xdg/openbox/rc.xml" <<'PYEOF'
 import re, sys
 import xml.etree.ElementTree as ET
