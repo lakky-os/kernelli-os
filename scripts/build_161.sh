@@ -190,6 +190,13 @@ if [ "${KERNELLI_DROP_ROOTFS:-0}" = "1" ]; then
   mkdir -p /tmp/TRASH
   mv "$R" /tmp/TRASH/rootfs
   nohup rm -rf /tmp/TRASH/rootfs >/dev/null 2>&1 &
+  # ждём, пока место реально освободится (медленная ФС)
+  for w in $(seq 1 60); do
+    FREE=$(df -m / | awk 'END{print $4}')
+    [ "$FREE" -ge 900 ] && break
+    sleep 3
+  done
+  echo "свободно перед ISO: ${FREE}M"
 fi
 
 bash "$S/build_iso.sh" 2>&1 | tail -3
