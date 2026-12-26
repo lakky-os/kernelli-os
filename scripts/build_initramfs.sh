@@ -94,7 +94,7 @@ mount -t sysfs    sysfs    /sys
 mount -t devtmpfs devtmpfs /dev
 mkdir -p /run /tmp /mnt /newroot /squash /overlay/upper /overlay/work
 
-echo "BBTK/IceLive: initramfs, kernel $(uname -r)"
+echo "Kernelli OS 1.6: initramfs, kernel $(uname -r)"
 
 # --- параметры: xmd=shell|fix (recovery), lang=ru|en ---
 XMD_MODE=""
@@ -185,6 +185,24 @@ mount -t overlay overlay \
   || fail "overlay не смонтировался"
 
 [ -x /newroot/sbin/init ] || fail "в корне нет /sbin/init"
+
+# носитель целиком: переносим mount /mnt в /run/live/medium новой системы —
+# оттуда его берёт Calamares (unpackfs: /run/live/medium/live/rootfs.squashfs)
+mkdir -p /newroot/run/live/medium
+mount --move /mnt /newroot/run/live/medium 2>/dev/null \
+  || echo "(носитель остался в initramfs, /run/live/medium пуст)"
+
+# 1.6: обои по умолчанию — тёмные (matrix), тёмный корень до X (панель tint2
+# прозрачная и на тёмном выглядит цельной чёрной, часы белым).
+# Файлы в overlay: конфиг pcmanfm + .xinitrc.
+for f in /newroot/root/.config/pcmanfm/default/pcmanfm.conf \
+         /newroot/home/user/.config/pcmanfm/default/pcmanfm.conf; do
+  sed -i 's|wallpaper=/usr/share/backgrounds/waves.png|wallpaper=/usr/share/kernelli/wallpapers/matrix.png|' "$f" 2>/dev/null
+  sed -i 's|wallpaper=/usr/share/backgrounds/white.png|wallpaper=/usr/share/kernelli/wallpapers/matrix.png|' "$f" 2>/dev/null
+done
+for f in /newroot/root/.xinitrc /newroot/home/user/.xinitrc; do
+  sed -i 's|hsetroot -solid "#ffffff"|hsetroot -solid "#0a0a12"|' "$f" 2>/dev/null
+done
 
 # передаём режим XMD в систему через /etc (верхний слой overlay)
 if [ -n "$XMD_MODE" ]; then

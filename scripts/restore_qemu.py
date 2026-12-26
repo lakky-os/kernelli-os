@@ -3,7 +3,7 @@
 import importlib.util, os, subprocess, sys
 
 B = "/home/z/my-project/build"
-spec = importlib.util.spec_from_file_location("pkgbuild", "/home/z/my-project/scripts/pkgbuild.py")
+spec = importlib.util.spec_from_file_location("pkgbuild", "/home/z/my-project/kernelli-os/scripts/pkgbuild.py")
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 

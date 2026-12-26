@@ -1,0 +1,8 @@
+# Kernelli OS 1.6.0 — новые пакеты
+xfwm4
+xfce4-terminal
+nomacs
+kolourpaint
+calamares
+memtest86+
+picom

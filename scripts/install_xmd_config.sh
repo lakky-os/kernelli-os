@@ -60,7 +60,7 @@ case "${1:-status}" in
     if [ -n "$MODE" ]; then
       echo "XMD: активен режим recovery (${MODE#xmd=}); корень — XMD ROOT (только чтение)"
     else
-      echo "XMD: обычный режим; recovery: F9/Shift в splash BBTK или 'xmd recovery'"
+      echo "XMD: обычный режим; recovery: пункт «XMD Recovery» в меню GRUB, команда: xmd recovery"
     fi ;;
   recovery|reboot-recovery)
     echo "XMD: перезагрузка в recovery..."
@@ -71,7 +71,7 @@ case "${1:-status}" in
     echo 1 > /proc/sys/kernel/sysrq 2>/dev/null
     echo c > /proc/sysrq-trigger
     ;;
-  shell) echo "используйте: xmd recovery (или F9/Shift в splash BBTK)" ;;
+  shell) echo "используйте: xmd recovery (или пункт меню GRUB)" ;;
   help|*) echo "XMD: команды — status | recovery | panic | help" ;;
 esac
 EOF
@@ -124,11 +124,11 @@ exec jgmenu_run "$@" >/tmp/jgmenu.log 2>&1
 EOF
 chmod 755 "$R/usr/local/bin/xmd-menu"
 
-# ---------- 5. jgmenu: белый стиль + CSV с подразделами ----------
+# ---------- 5. jgmenu: белый стиль + CSV с подразделами (иконки Adwaita) ----------
 mkdir -p "$R/etc/jgmenu"
 cat > "$R/etc/jgmenu/jgmenurc" <<'EOF'
 # Kernelli OS — меню jgmenu (клик по иконке слева на панели tint2).
-# Светлая тема: белый фон, обычный чёрный текст, GNU-иконки.
+# Светлое меню на фоне тёмной панели; иконки — Adwaita.
 position_mode      = fixed
 menu_margin_x      = 6
 menu_margin_y      = 42
@@ -148,7 +148,7 @@ item_border        = 0
 item_font          = DejaVu Sans 11
 font               = DejaVu Sans 11
 icon_size          = 22
-icon_theme         = gnome
+icon_theme         = Adwaita
 csv_cmd            = cat /etc/jgmenu/xmd.csv
 sep_font           = DejaVu Sans 10
 sep_markup         = <b>%s</b>
@@ -173,11 +173,16 @@ cat > "$R/etc/jgmenu/xmd.csv" <<'EOF'
 Перезагрузка,sudo systemctl reboot,system-shutdown
 Выключение,sudo systemctl poweroff,system-shutdown
 ^tag(sys)
+Настройки Kernelli OS,kernelli-settings,preferences-system
 Службы системы,xmd-services,applications-system
 Настройки рабочего стола,pcmanfm --desktop-pref,preferences-system
 Терминал,xterm -title Терминал,utilities-terminal
+Терминал XFCE,xfce4-terminal,utilities-terminal
 Файловый менеджер,pcmanfm,system-file-manager
 Монитор процессов,xterm -title Монитор -e htop,utilities-system-monitor
+Paint (рисование),kolourpaint,applications-graphics
+Просмотр изображений,nomacs,multimedia-photo-viewer
+Установить Kernelli OS,calamares,drive-harddisk
 ^tag(user)
 Текстовый редактор (Mousepad),mousepad,accessories-text-editor
 Консольный редактор,xterm -title Редактор -e nano,accessories-text-editor
@@ -195,11 +200,11 @@ EOF
 rm -f "$R/root/.config/jgmenu/append.csv" "$R/root/.config/jgmenu/prepend.csv" \
       "$R/home/user/.config/jgmenu/append.csv" "$R/home/user/.config/jgmenu/prepend.csv"
 
-# ---------- 6. tint2: белая панель внизу, кнопка icon_tint2.png слева -> jgmenu ----------
+# ---------- 6. tint2: ЦЕЛЬНАЯ ПРОЗРАЧНАЯ ЧЁРНАЯ панель внизу, белый текст часов ----------
 mkdir -p "$R/etc/tint2"
 cat > "$R/etc/tint2/xmd.tint2rc" <<'EOF'
-# Kernelli OS — белая панель tint2 внизу; слева иконка пользователя,
-# клик по ней открывает jgmenu. P = кнопка, T = задачи, S = трей, C = часы.
+# Kernelli OS 1.6 — цельная чёрная панель во всю ширину внизу, белые часы.
+# Слева иконка (клик — jgmenu), задачи белым, справа трей и белые часы.
 panel_items = PTSC
 panel_size = 100% 34
 panel_margin = 0 0
@@ -208,17 +213,23 @@ panel_position = bottom center horizontal
 panel_window_name = tint2
 panel_dock = 0
 panel_layer = top
+# ВАЖНО: идентификаторы фонов tint2 начинаются с 1 (первый блок = bg 1)
+panel_background_id = 1
+taskbar_background_id = 1
+disable_transparency = 1
 
-# Background 0 — панель (белая, тонкая серая рамка); Background 1 — активная задача
+# Background 1 — панель: цельная чёрная (ARGB-прозрачность отключена:
+# без композитора с GPU она рендерится некорректно — проверено в QEMU)
+# Background 2 — активная задача (светлее, для различения)
 rounded = 0
-border_width = 1
-background_color = #ffffff 100
-border_color = #d0d0d0 100
-
-rounded = 3
 border_width = 0
-background_color = #e8e8e8 100
-border_color = #e8e8e8 100
+background_color = #000000 100
+border_color = #000000 0
+
+rounded = 0
+border_width = 0
+background_color = #404040 100
+border_color = #404040 0
 
 # кнопка-меню: пользовательская иконка icon_tint2.png в левом краю панели
 button = new
@@ -227,21 +238,21 @@ button_lclick_command = xmd-menu
 button_tooltip = Меню приложений
 button_max_icon_size = 24
 button_padding = 6 2
-button_background_id = 0
+button_background_id = 1
 button_centered = 1
 
 taskbar_mode = single_desktop
 taskbar_padding = 0 0 4
 task_font = DejaVu Sans 10
-task_font_color = #000000 100
-task_active_font_color = #000000 100
-task_background_id = 0
-task_active_background_id = 1
+task_font_color = #ffffff 100
+task_active_font_color = #ffffff 100
+task_background_id = 1
+task_active_background_id = 2
 task_maximum_size = 200
 
-clock_font_color = #000000 100
+clock_font_color = #ffffff 100
 time1_format = %H:%M
-time1_font = DejaVu Sans 10
+time1_font = DejaVu Sans 11
 clock_tooltip = %A, %d %B %Y
 
 systray_icon_size = 18
@@ -300,11 +311,17 @@ cat > "$R/etc/xdg/openbox/menu.xml" <<'EOF'
     <item label="Создать файл"><action name="Execute"><execute>xmd-fsnew file</execute></action></item>
     <separator />
     <item label="Терминал"><action name="Execute"><execute>xterm -title Терминал</execute></action></item>
+    <item label="Терминал XFCE"><action name="Execute"><execute>xfce4-terminal</execute></action></item>
     <item label="Файлы (PCManFM)"><action name="Execute"><execute>pcmanfm</execute></action></item>
     <item label="Firefox"><action name="Execute"><execute>firefox-esr</execute></action></item>
     <item label="Видеоплеер VLC"><action name="Execute"><execute>xmd-vlc</execute></action></item>
+    <item label="Просмотр изображений"><action name="Execute"><execute>nomacs</execute></action></item>
+    <item label="Paint (рисование)"><action name="Execute"><execute>kolourpaint</execute></action></item>
     <item label="Текстовый редактор"><action name="Execute"><execute>mousepad</execute></action></item>
+    <item label="Настройки Kernelli OS"><action name="Execute"><execute>kernelli-settings</execute></action></item>
     <item label="Службы системы"><action name="Execute"><execute>xmd-services</execute></action></item>
+    <separator />
+    <item label="Установить Kernelli OS на диск"><action name="Execute"><execute>calamares</execute></action></item>
     <separator />
     <item label="Перезагрузка в XMD Recovery"><action name="Execute"><execute>sudo /usr/local/bin/xmd recovery</execute></action></item>
     <item label="Перезагрузка"><action name="Execute"><execute>sudo systemctl reboot</execute></action></item>
@@ -333,7 +350,7 @@ cat > "$R/etc/gtk-3.0/settings.ini" <<'EOF'
 [Settings]
 gtk-theme-name = Adwaita
 gtk-application-prefer-dark-theme = false
-gtk-icon-theme-name = gnome
+gtk-icon-theme-name = Adwaita
 gtk-font-name = DejaVu Sans 10
 gtk-cursor-theme-name = Adwaita
 gtk-cursor-theme-size = 24
@@ -360,6 +377,28 @@ Icon=/usr/share/pixmaps/icon_tint2.png
 Categories=Utility;
 EOF
 
+cat > "$R/usr/share/applications/kernelli-settings.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Настройки Kernelli OS
+Comment=Обои, звук, экран, оконный менеджер, о системе
+Exec=kernelli-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;Utility;
+EOF
+
+cat > "$R/usr/share/applications/kernelli-install.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Установить Kernelli OS
+Comment=Установка системы на жёсткий диск (Calamares)
+Exec=calamares
+Icon=drive-harddisk
+Terminal=false
+Categories=System;
+EOF
+
 cat > "$R/usr/share/applications/xmd-services.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
@@ -381,6 +420,97 @@ Icon=web-browser
 Terminal=false
 Categories=Network;WebBrowser;
 EOF
+
+# ---------- 9b. выбор WM: /etc/kernelli/wm (по умолчанию openbox) ----------
+mkdir -p "$R/etc/kernelli"
+printf 'openbox\n' > "$R/etc/kernelli/wm"
+cat > "$R/usr/local/bin/xmd-startwm" <<'EOF'
+#!/bin/sh
+# Запуск WM по выбору из /etc/kernelli/wm (настройки Kernelli OS → «Оконный менеджер»)
+WM=$(cat /etc/kernelli/wm 2>/dev/null | head -1)
+case "$WM" in
+  xfwm4)
+    # XFWM4 (как в Xubuntu): уходит в фон сам — держим сессию живой
+    xfwm4 --sm-client-disable --daemon >/dev/null 2>&1
+    exec tail -f /dev/null
+    ;;
+  openbox|"")
+    exec openbox
+    ;;
+  *)
+    # любой другой установленный WM (icewm, marco, fluxbox и пр.)
+    if command -v "$WM" >/dev/null 2>&1; then exec "$WM"; fi
+    exec openbox
+    ;;
+esac
+EOF
+chmod 755 "$R/usr/local/bin/xmd-startwm"
+
+# ---------- 9c. mimeapps: изображения — nomacs (все форматы), папки — pcmanfm ----------
+for h in /root /home/user; do
+  mkdir -p "$R$h/.config"
+  cat > "$R$h/.config/mimeapps.list" <<'EOF'
+[Default Applications]
+inode/directory=pcmanfm.desktop
+text/plain=mousepad.desktop
+image/bmp=nomacs.desktop
+image/gif=nomacs.desktop
+image/jpeg=nomacs.desktop
+image/jpg=nomacs.desktop
+image/png=nomacs.desktop
+image/svg+xml=nomacs.desktop
+image/tiff=nomacs.desktop
+image/webp=nomacs.desktop
+image/x-ico=nomacs.desktop
+image/x-portable-pixmap=nomacs.desktop
+image/x-xpixmap=nomacs.desktop
+image/x-tga=nomacs.desktop
+image/x-cmu-raster=nomacs.desktop
+image/vnd.microsoft.icon=nomacs.desktop
+
+[Added Associations]
+image/png=nomacs.desktop;eog.desktop;
+image/jpeg=nomacs.desktop;
+image/gif=nomacs.desktop;
+image/tiff=nomacs.desktop;
+image/webp=nomacs.desktop;
+image/bmp=nomacs.desktop;
+image/svg+xml=nomacs.desktop;
+EOF
+done
+chown -R 1000:1000 "$R/home/user/.config" 2>/dev/null || true
+
+# ---------- 9d. apt: полный доступ к репозиториям Debian из live-сессии ----------
+mkdir -p "$R/etc/apt"
+cat > "$R/etc/apt/sources.list" <<'EOF'
+deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+EOF
+# apt-пакеты должны ставиться без запросов (live-сессия)
+mkdir -p "$R/etc/apt/apt.conf.d"
+cat > "$R/etc/apt/apt.conf.d/90kernelli" <<'EOF'
+APT::Install-Recommends "false";
+Acquire::Languages "none";
+EOF
+# каталог для списков пакетов (в overlay поверх squashfs)
+mkdir -p "$R/var/lib/apt/lists" "$R/var/cache/apt/archives"
+
+# ---------- 9e. обои Kernelli (7 картинок из репозитория) для настроек ----------
+mkdir -p "$R/usr/share/kernelli/wallpapers"
+W=/home/z/my-project/kernelli-os/wallpapers
+for w in "$W"/*.png; do
+  [ -e "$w" ] && cp -f "$w" "$R/usr/share/kernelli/wallpapers/"
+done
+ls "$R/usr/share/kernelli/wallpapers" 2>/dev/null | wc -l
+
+# ---------- 9f. ярлыки на рабочем столе (root + user) ----------
+for h in /root /home/user; do
+  mkdir -p "$R$h/Desktop"
+  cp -f "$R/usr/share/applications/kernelli-settings.desktop" "$R$h/Desktop/Настройки.desktop"
+  cp -f "$R/usr/share/applications/kernelli-install.desktop"  "$R$h/Desktop/Установить Kernelli OS.desktop"
+done
+chown -R 1000:1000 "$R/home/user/Desktop" 2>/dev/null || true
 
 # ---------- 10. реестр .xapp (своё расширение приложений Kernelli OS) ----------
 mkdir -p "$R/usr/share/xmd/apps"
@@ -425,11 +555,13 @@ export LANG=ru_RU.UTF-8
 [ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources" 2>/dev/null
 export XCURSOR_THEME=Adwaita
 export XCURSOR_SIZE=24
-hsetroot -solid "#ffffff"
+hsetroot -solid "#101018"
 xsetroot -cursor_name left_ptr
 xset m 1 1
 # русский язык в X11: us/ru переключение Alt+Shift
 setxkbmap -layout us,ru -option grp:alt_shift_toggle,grp_led:scroll 2>/dev/null
+# автоподгонка под экран: применяем оптимальный режим текущего монитора
+xrandr --auto >/dev/null 2>&1 || true
 echo OPENBOX-STARTED > /dev/console 2>/dev/null || true
 # звук: миксеры ALSA в рабочее состояние (PulseAudio уже запущен службой
 # xmd-audio.service при загрузке — сокет /var/run/pulse/native)
@@ -454,7 +586,7 @@ if grep -qs 'testdiag=1' /proc/cmdline; then ( sleep 14; echo "--- tint2.log:"; 
 if grep -qs 'brandcheck=1' /proc/cmdline; then ( sleep 12; echo "=== BRANDCHECK ==="; grep -E '^(NAME|PRETTY_NAME|ID)=' /usr/lib/os-release; echo "hostname: $(hostname)"; echo "lsb: $(cat /etc/lsb-release 2>/dev/null | grep DISTRIB_ID)"; WID=$(xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -oE '0x[0-9a-f]+' | head -1); echo "WM: $(xprop -id $WID _NET_WM_NAME 2>/dev/null)"; echo "=== END BRANDCHECK ===" ) >/dev/console 2>&1 & fi
 # диагностика звука/сети/приложений: testmedia=1 (пункт GRUB «Диагностика»)
 if grep -qs 'testmedia=1' /proc/cmdline; then ( sleep 16; /usr/local/bin/xmd-media-diag ) >/dev/console 2>&1 & fi
-exec openbox
+exec /usr/local/bin/xmd-startwm
 EOF
 chmod 755 "$R/root/.xinitrc"
 
@@ -465,10 +597,12 @@ export LANG=ru_RU.UTF-8
 [ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources"
 export XCURSOR_THEME=Adwaita
 export XCURSOR_SIZE=24
-hsetroot -solid "#ffffff"
+hsetroot -solid "#101018"
 xsetroot -cursor_name left_ptr
 xset m 1 1
 setxkbmap -layout us,ru -option grp:alt_shift_toggle,grp_led:scroll 2>/dev/null
+# автоподгонка под экран
+xrandr --auto >/dev/null 2>&1 || true
 # звук: миксеры ALSA (PulseAudio запущен службой xmd-audio.service при загрузке)
 /usr/sbin/alsactl init 0 >/dev/null 2>&1 || true
 amixer sset Master 100% unmute >/dev/null 2>&1 || true
@@ -481,7 +615,7 @@ pcmanfm --desktop --profile default >/tmp/pcmanfm.log 2>&1 &
 tint2 -c /etc/tint2/xmd.tint2rc >/tmp/tint2.log 2>&1 &
 if grep -qs 'testapps=1' /proc/cmdline; then ( sleep 4; /usr/bin/xmd-services >/tmp/xmd-services.log 2>&1 ) & fi
 if grep -qs 'testmenu=1' /proc/cmdline; then ( sleep 5; xmd-menu ) >/dev/null 2>&1 & fi
-exec openbox
+exec /usr/local/bin/xmd-startwm
 EOF
 chmod 755 "$R/home/user/.xinitrc"
 chown 1000:1000 "$R/home/user/.xinitrc" 2>/dev/null || true
@@ -533,7 +667,7 @@ for h in /root /home/user; do
 [volume]
 [desktop]
 show_wallpaper=1
-wallpaper=/usr/share/backgrounds/white.png
+wallpaper=/usr/share/backgrounds/waves.png
 wallpaper_mode=stretch
 show_wm_menu=1
 EOF
@@ -624,15 +758,10 @@ ln -sfn /usr/lib/systemd/system/dbus.socket "$R/etc/systemd/system/sockets.targe
 rm -f "$R/etc/systemd/system/getty.target.wants/getty@tty1.service"
 ln -sfn /dev/null "$R/etc/systemd/system/getty@tty1.service"
 
-# Xorg: без glamor (mesa-llvmpipe) — быстрый старт, 2D через ShadowFB
-mkdir -p "$R/etc/X11/xorg.conf.d"
-cat > "$R/etc/X11/xorg.conf.d/10-noglamor.conf" <<'EOF'
-Section "Device"
-    Identifier "Default Device"
-    Driver "modesetting"
-    Option "NoGLAMOR" "on"
-EndSection
-EOF
+# Xorg: glamor ВКЛЮЧЁН (mesa-llvmpipe). Вариант без glamor (ShadowFB) ломал
+# XRender-заливки: фон панели tint2 рендерился белым (баг 1.6, проверено).
+# Старый конфиг удаляем, если попал в rootfs.
+rm -f "$R/etc/X11/xorg.conf.d/10-noglamor.conf" 
 
 # ---------- 14. локаль и клавиатура ----------
 echo 'LANG=ru_RU.UTF-8' > "$R/etc/environment"
@@ -766,9 +895,11 @@ exec su user -c 'exec env XDG_RUNTIME_DIR=/run/user/1000 DISPLAY=:0 vlc "$@"' xm
 EOF
 chmod 755 "$R/usr/local/bin/xmd-vlc"
 
-# белый рабочий стол (обои pcmanfm; make_wallpaper.py пишет в rootfs)
+# обои по умолчанию — тёмные (Волны); панель tint2 прозрачная и на них
+# выглядит как цельная чёрная, часы белым (см. историю 1.6)
 mkdir -p "$R/usr/share/backgrounds"
-python3 /home/z/my-project/scripts/make_wallpaper.py >/dev/null 2>&1 || true
+python3 /home/z/my-project/kernelli-os/scripts/make_wallpaper.py >/dev/null 2>&1 || true
+cp -f "$R/usr/share/kernelli/wallpapers/waves.png" "$R/usr/share/backgrounds/waves.png" 2>/dev/null || true
 [ -f "$R/usr/share/backgrounds/white.png" ] || python3 -c "from PIL import Image; Image.new('RGB',(1920,1080),(255,255,255)).save('/home/z/my-project/build/rootfs/usr/share/backgrounds/white.png')"
 [ -f "$R/usr/share/backgrounds/white.png" ] && echo "wallpaper: OK" || echo "!! wallpaper не создан"
 
@@ -830,8 +961,12 @@ for f in etc/tint2/xmd.tint2rc etc/jgmenu/jgmenurc etc/jgmenu/xmd.csv \
          lib/firmware/iwlwifi-100-5.ucode etc/resolv.conf \
          usr/share/applications/xmd-menu.desktop usr/share/applications/surf.desktop \
          usr/share/consolefonts/CyrKoi-TerminusBold16.psf.gz \
-         etc/console-setup/ru-us.kmap usr/share/icons/gnome/index.theme \
-         usr/share/icons/Adwaita/cursors usr/lib/locale/ru_RU.utf8 root/.xinitrc; do
+         etc/console-setup/ru-us.kmap usr/share/icons/Adwaita/index.theme \
+         usr/share/icons/gnome/index.theme root/.xinitrc usr/bin/kernelli-settings \
+         usr/bin/kolourpaint usr/bin/nomacs usr/bin/xfwm4 usr/bin/xfce4-terminal \
+         usr/bin/calamares etc/apt/sources.list etc/kernelli/wm \
+         usr/share/kernelli/wallpapers root/Desktop/Настройки.desktop \
+         root/Desktop/Установить\ Kernelli\ OS.desktop; do
   [ -e "$R/$f" ] && echo "OK  $f" || echo "НЕТ $f"
 done
 echo "=== темы openbox ==="

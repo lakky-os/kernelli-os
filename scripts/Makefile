@@ -71,10 +71,10 @@ assets:
 xmd: xmd-fbsplash xmd-fbpanic libxmd xmd-run xmd-wall xmd-services
 
 xmd-fbsplash:
-	$(CC) $(CFLAGS) -static -I $(S)/xmd -I $(S)/bbtk $(S)/xmd/xmd-fbsplash.c -o $(B)/xmd-fbsplash
+	$(CC) $(CFLAGS) -static -I $(S)/xmd -I $(S)/xmd $(S)/xmd/xmd-fbsplash.c -o $(B)/xmd-fbsplash
 
 xmd-fbpanic:
-	$(CC) $(CFLAGS) -static -I $(S)/xmd -I $(S)/bbtk $(S)/xmd/xmd-fbpanic.c -o $(B)/xmd-fbpanic
+	$(CC) $(CFLAGS) -static -I $(S)/xmd -I $(S)/xmd $(S)/xmd/xmd-fbpanic.c -o $(B)/xmd-fbpanic
 
 libxmd:
 	mkdir -p $(B)/rootfs/usr/local/bin
