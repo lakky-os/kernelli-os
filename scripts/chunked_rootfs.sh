@@ -40,9 +40,25 @@ for m in $MANS; do
     } >> "$R/var/lib/dpkg/status" 2>/dev/null || true
     if [ $((n % 40)) -eq 0 ]; then
       rm -rf "$R/usr/share/doc" "$R/usr/share/man" "$R/usr/share/info" \
-             "$R/usr/share/gtk-doc" "$R/usr/share/help" "$R/usr/share/gnome-help" 2>/dev/null
+             "$R/usr/share/gtk-doc" "$R/usr/share/help" "$R/usr/share/gnome-help" \
+             "$R/usr/share/OVMF" "$R/usr/lib/x86_64-linux-gnu/sane" 2>/dev/null
       find "$R/usr/share/locale" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | \
         grep -vE '/(ru|en|C)(\.|$)' | xargs -r rm -rf 2>/dev/null
+      # прошивки: только wi-fi/bt/ucode (пик экономии ~200М)
+      if [ -d "$R/usr/lib/firmware" ]; then
+        rm -rf "$R/usr/lib/firmware"/{amdgpu,radeon,nvidia,netronome,qed,bnx2,cxgb4,cxgb3,mlxsw,dpaa2,tegra,xilinx,ti-connectivity,i915,qcom,meson,rockchip} 2>/dev/null
+        for f in "$R"/usr/lib/firmware/*.ucode "$R"/usr/lib/firmware/*.bin; do
+          [ -f "$f" ] || continue
+          case "$(basename "$f")" in
+            iwlwifi*|ath*|rtw*|brcm*|cypress*|qca*|sof*|intel*|ibt*|amd-ucode*|scsi*) ;;
+            *) [ $(stat -c%s "$f") -gt 500000 ] && rm -f "$f" ;;
+          esac
+        done
+      fi
+      # gnome-icon-theme: оставить 16/24/48 + scalable
+      for s in 20x20 22x22 32x32 36x36 96x96 256x256 512x512; do
+        rm -rf "$R/usr/share/icons/gnome/$s" 2>/dev/null
+      done
     fi
   done
   rm -f "$B"/debs/*.deb
@@ -55,6 +71,16 @@ rm -rf "$R/usr/share/doc" "$R/usr/share/man" "$R/usr/share/info" \
 find "$R/usr/share/locale" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | \
   grep -vE '/(ru|en|C)(\.|$)' | xargs -r rm -rf 2>/dev/null
 rm -rf "$R/usr/share/OVMF" "$R/usr/lib/x86_64-linux-gnu/sane" 2>/dev/null
+if [ -d "$R/usr/lib/firmware" ]; then
+  rm -rf "$R/usr/lib/firmware"/{amdgpu,radeon,nvidia,netronome,qed,bnx2,cxgb4,cxgb3,mlxsw,dpaa2,tegra,xilinx,ti-connectivity,i915,qcom,meson,rockchip} 2>/dev/null
+  for f in "$R"/usr/lib/firmware/*.ucode "$R"/usr/lib/firmware/*.bin; do
+    [ -f "$f" ] || continue
+    case "$(basename "$f")" in
+      iwlwifi*|ath*|rtw*|brcm*|cypress*|qca*|sof*|intel*|ibt*|amd-ucode*|scsi*) ;;
+      *) [ $(stat -c%s "$f") -gt 500000 ] && rm -f "$f" ;;
+    esac
+  done
+fi
 rm -f "$R"/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.*.so* \
       "$R"/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.*.so* \
       "$R"/usr/lib/x86_64-linux-gnu/libgs.so.* \
