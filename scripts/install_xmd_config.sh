@@ -189,7 +189,7 @@ Paint (рисование),drawing,applications-graphics
 Привет.txt,mousepad /home/user/Привет.txt,accessories-text-editor
 ^tag(net)
 Firefox (браузер),firefox-esr,firefox
-Surf (WebKit),surf,web-browser
+Surf (WebKit),firefox-esr,web-browser
 NetSurf (лёгкий браузер),netsurf-gtk,/usr/share/pixmaps/netsurf.png
 ^tag(media)
 Видеоплеер (VLC),xmd-vlc,vlc
