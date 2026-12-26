@@ -184,6 +184,14 @@ export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 echo "squashfs: $(du -h "$B/iso-root.squashfs" | cut -f1)"
 df -h / | tail -1
 
+# на дисках с малым запасом: удалить rootfs перед ISO (KERNELLI_DROP_ROOTFS=1)
+if [ "${KERNELLI_DROP_ROOTFS:-0}" = "1" ]; then
+  echo "=== освобождение: rootfs -> /tmp/TRASH (фон) ==="
+  mkdir -p /tmp/TRASH
+  mv "$R" /tmp/TRASH/rootfs
+  nohup rm -rf /tmp/TRASH/rootfs >/dev/null 2>&1 &
+fi
+
 bash "$S/build_iso.sh" 2>&1 | tail -3
 
 echo "=== ВСЁ СОБРАНО: Kernelli OS 1.6.1 ==="
