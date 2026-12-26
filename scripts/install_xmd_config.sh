@@ -568,7 +568,7 @@ ls "$R/usr/share/kernelli/wallpapers" 2>/dev/null | wc -l
 for h in /root /home/user; do
   mkdir -p "$R$h/Desktop"
   cp -f "$R/usr/share/applications/kernelli-settings.desktop" "$R$h/Desktop/Настройки.desktop"
-  cp -f "$R/usr/share/applications/kernelli-install.desktop"  "$R$h/Desktop/Установить Kernelli OS.desktop"
+  cp -f "$R/usr/share/applications/kernelli-install.desktop"  "$R$h/Desktop/Установить Kernelli OS на диск.desktop"
 done
 chown -R 1000:1000 "$R/home/user/Desktop" 2>/dev/null || true
 
