@@ -158,6 +158,13 @@ bash "$S/tune_speed.sh" 2>&1 | tail -1
 bash "$S/branding.sh" 2>&1 | tail -3
 bash "$S/calamares_config.sh" 2>&1 | tail -2
 bash "$S/fix_161.sh" 2>&1 | tail -8
+# библиотеки nomacs/calamares живут в нестандартных каталогах — ld.so должен их видеть
+mkdir -p "$R/etc/ld.so.conf.d"
+echo "/usr/lib/nomacs"     > "$R/etc/ld.so.conf.d/nomacs.conf"
+echo "/usr/lib/calamares/lib" > "$R/etc/ld.so.conf.d/calamares.conf"
+if [ -x "$R/sbin/ldconfig" ]; then
+  "$R/sbin/ldconfig" -r "$R" 2>/dev/null && echo "ldconfig rootfs: OK"
+fi
 # обрезка тяжёлого перед squashfs (доки/man/лишние локали — не нужны в live)
 rm -rf "$R/usr/share/doc" "$R/usr/share/man" "$R/usr/share/info" "$R/usr/share/gtk-doc" \
        "$R/usr/share/gnome-help" "$R/usr/share/help" 2>/dev/null || true

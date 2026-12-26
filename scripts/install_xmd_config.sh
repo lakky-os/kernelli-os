@@ -180,7 +180,7 @@ cat > "$R/etc/jgmenu/xmd.csv" <<'EOF'
 Терминал XFCE,xfce4-terminal,utilities-terminal
 Файловый менеджер,pcmanfm,system-file-manager
 Монитор процессов,xterm -title Монитор -e htop,utilities-system-monitor
-Paint (рисование),kolourpaint,applications-graphics
+Paint (рисование),drawing,applications-graphics
 Просмотр изображений,nomacs,multimedia-photo-viewer
 Установить Kernelli OS,calamares,drive-harddisk
 ^tag(user)
@@ -322,7 +322,7 @@ cat > "$R/etc/xdg/openbox/menu.xml" <<'EOF'
     <item label="Firefox"><action name="Execute"><execute>firefox-esr</execute></action></item>
     <item label="Видеоплеер VLC"><action name="Execute"><execute>xmd-vlc</execute></action></item>
     <item label="Просмотр изображений"><action name="Execute"><execute>nomacs</execute></action></item>
-    <item label="Paint (рисование)"><action name="Execute"><execute>kolourpaint</execute></action></item>
+    <item label="Paint (рисование)"><action name="Execute"><execute>drawing</execute></action></item>
     <item label="Текстовый редактор"><action name="Execute"><execute>mousepad</execute></action></item>
     <item label="Настройки Kernelli OS"><action name="Execute"><execute>kernelli-settings</execute></action></item>
     <item label="Службы системы"><action name="Execute"><execute>xmd-services</execute></action></item>
@@ -646,13 +646,15 @@ for f in "$HOME"/Desktop/*.desktop; do
   chmod +x "$f" 2>/dev/null || true
   gio set "$f" metadata::trusted true >/dev/null 2>&1 || true
 done
-exit 0
+true
 EOF
 chmod 755 "$R/usr/local/bin/kernelli-session-prep"
 
 cat > "$R/root/.xinitrc" <<'EOF'
 #!/bin/sh
-/usr/local/bin/kernelli-session-prep || true
+# ВАЖНО: именно source (точка) — чтобы export LANG/DBUS попали в сессию
+export LANG=ru_RU.UTF-8
+. /usr/local/bin/kernelli-session-prep
 echo OPENBOX-STARTED > /dev/console 2>/dev/null || true
 # апплет NetworkManager в трее панели (сеть/Wi-Fi, manage — щелчком по значку)
 ( sleep 3; nm-applet >/tmp/nm-applet.log 2>&1 ) &
@@ -676,7 +678,8 @@ chmod 755 "$R/root/.xinitrc"
 
 cat > "$R/home/user/.xinitrc" <<'EOF'
 #!/bin/sh
-/usr/local/bin/kernelli-session-prep || true
+export LANG=ru_RU.UTF-8
+. /usr/local/bin/kernelli-session-prep
 ( sleep 3; nm-applet >/tmp/nm-applet.log 2>&1 ) &
 pcmanfm --desktop --profile default >/tmp/pcmanfm.log 2>&1 &
 tint2 -c /etc/tint2/xmd.tint2rc >/tmp/tint2.log 2>&1 &
@@ -1030,7 +1033,7 @@ for f in etc/tint2/xmd.tint2rc etc/jgmenu/jgmenurc etc/jgmenu/xmd.csv \
          usr/share/consolefonts/CyrKoi-TerminusBold16.psf.gz \
          etc/console-setup/ru-us.kmap usr/share/icons/Adwaita/index.theme \
          usr/share/icons/gnome/index.theme root/.xinitrc usr/bin/kernelli-settings \
-         usr/bin/kolourpaint usr/bin/nomacs usr/bin/xfwm4 usr/bin/xfce4-terminal \
+         usr/bin/drawing usr/bin/nomacs usr/bin/xfwm4 usr/bin/xfce4-terminal \
          usr/bin/calamares etc/apt/sources.list etc/kernelli/wm \
          usr/share/kernelli/wallpapers root/Desktop/Настройки.desktop \
          root/Desktop/Установить\ Kernelli\ OS.desktop; do

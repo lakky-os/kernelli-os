@@ -32,6 +32,8 @@ grep -q 'quick_exec' "$R/etc/xdg/libfm/libfm.conf" 2>/dev/null || \
   sed -i 's/^\[config\]$/[config]\nquick_exec=1/' "$R/etc/xdg/libfm/libfm.conf" 2>/dev/null || true
 
 # ---------- 2. ярлыки рабочего стола: exec + trusted ----------
+# дубликат старого ярлыка (1.6.0) убираем: каноничное имя — «Установить Kernelli OS на диск»
+rm -f "$R/root/Desktop/Установить Kernelli OS.desktop" "$R/home/user/Desktop/Установить Kernelli OS.desktop" 2>/dev/null || true
 for h in /root /home/user; do
   D="$R$h/Desktop"
   [ -d "$D" ] || continue
@@ -69,7 +71,7 @@ chmod 755 "$R/usr/local/bin/xmd"
 
 # ---------- 4. инструментальная проверка (что реально есть в live) ----------
 for b in gio gtf xrandr xmodmap tint2 pcmanfm jgmenu_run xfwm4 calamares \
-         kernelli-settings xmd-services nomacs kolourpaint xfce4-terminal; do
+         kernelli-settings xmd-services nomacs drawing calamares xfce4-terminal; do
   found=0
   [ -e "$R/usr/bin/$b" ] && found=1
   [ -e "$R/usr/local/bin/$b" ] && found=1

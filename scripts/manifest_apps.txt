@@ -1,0 +1,7 @@
+# manifest_apps.txt — просмотрщик (nomacs/Qt6), Paint (drawing) и установщик (Calamares)
+nomacs
+drawing
+calamares
+libproxy1v5
+libxcb-cursor0
+libxkbcommon-x11-0
