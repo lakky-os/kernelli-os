@@ -31,6 +31,14 @@ done
 grep -q 'quick_exec' "$R/etc/xdg/libfm/libfm.conf" 2>/dev/null || \
   sed -i 's/^\[config\]$/[config]\nquick_exec=1/' "$R/etc/xdg/libfm/libfm.conf" 2>/dev/null || true
 
+# ---------- 1b. alternatives-ссылки (postinst не выполняется при dpkg-deb -x)
+mkdir -p "$R/usr/bin"
+ln -sf /usr/bin/mawk   "$R/usr/bin/awk" 2>/dev/null || true
+ln -sf /usr/bin/xterm  "$R/usr/bin/x-terminal-emulator" 2>/dev/null || true
+ln -sf /usr/bin/firefox-esr "$R/usr/bin/x-www-browser" 2>/dev/null || true
+ln -sf /usr/bin/less   "$R/usr/bin/pager" 2>/dev/null || true
+ln -sf /usr/bin/nano   "$R/usr/bin/editor" 2>/dev/null || true
+
 # ---------- 2. ярлыки рабочего стола: exec + trusted ----------
 # дубликат старого ярлыка (1.6.0) убираем: каноничное имя — «Установить Kernelli OS на диск»
 rm -f "$R/root/Desktop/Установить Kernelli OS.desktop" "$R/home/user/Desktop/Установить Kernelli OS.desktop" 2>/dev/null || true
