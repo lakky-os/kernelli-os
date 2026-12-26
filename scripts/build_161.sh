@@ -38,10 +38,29 @@ if [ ! -d "$B/hosttools/usr/include/gtk-3.0" ]; then
     dpkg-deb -x "$d" "$B/hosttools" 2>/dev/null && n=$((n+1))
   done
   echo "распаковано dev-пакетов: $n"
+  # runtime-библиотеки для линковки (симлинки libgtk-3.so -> libgtk-3.so.0)
+  RT="libgtk-3-0t64 libatk1.0-0t64 libatspi2.0-0t64 libpango-1.0-0 libpangocairo-1.0-0 \
+libpangoft2-1.0-0 libharfbuzz0b libcairo2 libcairo-gobject2 libgdk-pixbuf-2.0-0 \
+libglib2.0-0t64 libpixman-1-0 libpng16-16t64 libfreetype6 libfontconfig1 libexpat1 \
+libbrotli1 libgraphite2 libthai0 libthai-data libdatrie1 libxcb1 libx11-6 libxext6 \
+libxrender1 libxi6 libxrandr2 libxcursor1 libxcomposite1 libxdamage1 libxfixes3 \
+libxinerama1 libxkbcommon0 libwayland-client0 libcloudproviders0 libjpeg62-turbo \
+libtiff6 libwebpdemux2 libwebpmux3 libwebp7 libxml2 libdeflate0 libjbig0 liblerc4 \
+libsharpyuv0 libzstd1 liblzma5 libffi8 libpcre2-8-0 libmount1 libselinux1 libblkid1 \
+libcap2 libgcrypt20 liblz4-1 libsystemd0 libdbus-1-3 libepoxy0 libxau6 libxdmcp6 \
+libfribidi0 libgpg-error0 libbz2-1.0 libudev1 libuuid1 libidn2-0 libunistring5 \
+libhogweed6t64 libnettle8t64 libtasn1-6 libgnutls30t64 libxxf86vm1 libxcb-shm0 \
+libxcb-render0 libxcb-xfixes0 libxcb-shape0 libxkbfile1 libice6 libsm6 \
+libatspi2.0-dev libdbus-1-dev libsystemd-dev"
+  for p in $RT; do
+    d=$(ls "$DEBS"/${p}_*.deb 2>/dev/null | head -1)
+    [ -n "$d" ] && dpkg-deb -x "$d" "$B/hosttools" 2>/dev/null
+  done
+  echo "hosttools: runtime-библиотеки GTK3 unpacked"
 else
   echo "hosttools: OK"
 fi
-export PKG_CONFIG_PATH="$B/hosttools/usr/lib/x86_64-linux-gnu/pkgconfig:$B/hosttools/usr/share/pkgconfig"
+export PKG_CONFIG_PATH="$B/hosttools/usr/lib/x86_64-linux-gnu/pkgconfig:$B/hosttools/usr/lib/pkgconfig:$B/hosttools/usr/share/pkgconfig"
 export PKG_CONFIG_SYSROOT_DIR="$B/hosttools"
 
 echo "=== [3/9] rootfs из deb-кеша ==="
