@@ -2,7 +2,7 @@
 """Сборка initramfs: cpio 'newc' из дерева + device-ноды, сжатие xz."""
 import os, sys, subprocess, stat
 
-BUILD = "/home/z/my-project/build"
+BUILD = "os.environ.get("KERNELLI_BUILD", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build"))"
 TREE = os.path.join(BUILD, "initramfs")
 OUT = os.path.join(BUILD, "initrd")
 

@@ -63,12 +63,12 @@ for col, row, color in blocks:
             else:
                 px[x0 + dx, y0 + dy] = color
 
-img.save("/home/z/my-project/scripts/bbtk/k_logo.png")
-img.resize((256, 256), Image.NEAREST).save("/home/z/my-project/scripts/bbtk/k_logo_256.png")
+img.save("os.environ.get("KERNELLI_PROJECT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))/scripts/bbtk/k_logo.png")
+img.resize((256, 256), Image.NEAREST).save("os.environ.get("KERNELLI_PROJECT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))/scripts/bbtk/k_logo_256.png")
 
 # C-заголовок
 data = list(img.getdata())
-with open("/home/z/my-project/scripts/bbtk/bbtk_logo.h", "w") as f:
+with open("os.environ.get("KERNELLI_PROJECT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))/scripts/bbtk/bbtk_logo.h", "w") as f:
     f.write("/* автогенерация: scripts/make_logo.py — логотип K из блоков */\n")
     f.write(f"#define LOGO_W {W}\n#define LOGO_H {H}\n")
     f.write("static const UINT8 k_logo_rgb[] = {\n")

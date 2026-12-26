@@ -3,7 +3,7 @@
    чтобы tint2/pcmanfm/GTK-приложения не сканировали шрифты 20-30 секунд при старте."""
 import os, re, subprocess
 
-R = "/home/z/my-project/build/rootfs"
+R = os.environ.get("KERNELLI_BUILD", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build")) + "/rootfs"
 src = os.path.join(R, "etc/fonts/fonts.conf")
 if not os.path.exists(src):
     raise SystemExit("нет etc/fonts/fonts.conf — пакет fontconfig не распакован?")

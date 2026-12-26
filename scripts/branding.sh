@@ -3,39 +3,40 @@
 #   os-release, issue, issue.net, motd, lsb-release, dpkg-origins, hostname, GECOS.
 # /etc/debian_version сохраняется (служебный файл apt/установщиков, имя не раскрывает).
 set -e
-R=/home/z/my-project/build/rootfs
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
+R=$B/rootfs
 
 # ---------- 1. os-release (Debian: /etc/os-release -> ../usr/lib/os-release) ----------
 cat > "$R/usr/lib/os-release" <<'EOF'
 NAME="Kernelli OS"
-VERSION="1.6 (trixie)"
-VERSION_ID="1.6"
+VERSION="1.6.1 (trixie)"
+VERSION_ID="1.6.1"
 VERSION_CODENAME=trixie
 ID=kernelli
 ID_LIKE=debian
-PRETTY_NAME="Kernelli OS 1.6"
+PRETTY_NAME="Kernelli OS 1.6.1"
 ANSI_COLOR="1;36"
 HOME_URL="https://github.com/lakky-os/kernelli-os"
 EOF
 [ -L "$R/etc/os-release" ] || cp "$R/usr/lib/os-release" "$R/etc/os-release"
 
 # ---------- 2. issue / issue.net / motd ----------
-printf 'Kernelli OS 1.6 \\n \\l\n\n' > "$R/etc/issue"
-printf 'Kernelli OS 1.6 \\n\n'      > "$R/etc/issue.net"
+printf 'Kernelli OS 1.6.1 \\n \\l\n\n' > "$R/etc/issue"
+printf 'Kernelli OS 1.6.1 \\n\n'      > "$R/etc/issue.net"
 cat > "$R/etc/motd" <<'EOF'
-Kernelli OS 1.6 (live)
+Kernelli OS 1.6.1 (live)
 X11: Openbox/XFWM4 + tint2 + jgmenu. Настройки: kernelli-settings.
 apt работает: apt-get update && apt-get install <пакет>.
-Recovery (XMD): пункт «XMD Recovery» в меню GRUB, команда: xmd recovery.
 EOF
 
 # ---------- 3. lsb-release (если пакет не ставился — создаём сами) ----------
 if [ ! -f "$R/etc/lsb-release" ]; then
 cat > "$R/etc/lsb-release" <<'EOF'
 DISTRIB_ID=KernelliOS
-DISTRIB_RELEASE=1.6
+DISTRIB_RELEASE=1.6.1
 DISTRIB_CODENAME=trixie
-DISTRIB_DESCRIPTION="Kernelli OS 1.6"
+DISTRIB_DESCRIPTION="Kernelli OS 1.6.1"
 EOF
 fi
 

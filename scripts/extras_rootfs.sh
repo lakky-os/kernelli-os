@@ -1,10 +1,11 @@
 #!/bin/bash
 # Интеграция в rootfs: иконки GNOME, xmd CLI, GTK4-приложение служб, Xlib-панель recovery
 set -e
-B=/home/z/my-project/build
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
 R=$B/rootfs
 X=$B/xmdrootfs
-S=/home/z/my-project/scripts
+S="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 XS=$S/xmd
 
 mkdir -p "$R/usr/share/icons/xmd" "$R/usr/local/bin" "$R/usr/bin" "$R/usr/share/applications"
@@ -53,9 +54,9 @@ cp "$S/bbtk/k_logo_256.png" "$R/usr/share/icons/xmd/k-logo.png"
 cp "$S/bbtk/k_logo_256.png" "$X/usr/share/icons/xmd/k-logo.png" 2>/dev/null || mkdir -p "$X/usr/share/icons/xmd" && cp "$S/bbtk/k_logo_256.png" "$X/usr/share/icons/xmd/k-logo.png"
 
 # ---------- 3. иконки IceWM из icons.rar ----------
-if command -v unrar >/dev/null 2>&1 && [ -f /home/z/my-project/upload/icons.rar ]; then
+if command -v unrar >/dev/null 2>&1 && [ -f "$KERNELLI_UPLOAD"/icons.rar ]; then
   t=$(mktemp -d)
-  unrar x -y /home/z/my-project/upload/icons.rar "$t/" >/dev/null 2>&1
+  unrar x -y "$KERNELLI_UPLOAD"/icons.rar "$t/" >/dev/null 2>&1
   for n in xterm folder gnome file xload shutdown settings programs; do
     f="$t/icons/${n}_32x32.xpm"
     [ -e "$f" ] && cp "$f" "$R/usr/share/icons/xmd/"

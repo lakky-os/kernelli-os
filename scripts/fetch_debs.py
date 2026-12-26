@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 BASE = "http://deb.debian.org/debian"
 SUITE, ARCH = "trixie", "amd64"
-ROOT = "/home/z/my-project/build"
+ROOT = os.environ.get("KERNELLI_BUILD", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build"))
 CACHE = f"{ROOT}/debs"
 # компоненты: main + non-free-firmware (прошивки wifi/звука) + non-free
 COMPONENTS = ["main", "non-free-firmware", "non-free"]

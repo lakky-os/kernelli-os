@@ -4,14 +4,14 @@
 import os
 from PIL import Image
 
-B = "/home/z/my-project/build"
+B = "os.environ.get("KERNELLI_BUILD", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build"))"
 OUT = f"{B}/grub-theme"
 os.makedirs(OUT, exist_ok=True)
 
 W, H = 1024, 768
 
 # ---------- фон: картинка пользователя (kernelios_wallpaper.png) ----------
-wp = Image.open("/home/z/my-project/upload/kernelios_wallpaper.png").convert("RGB")
+wp = Image.open("os.environ.get("KERNELLI_UPLOAD", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "upload"))/kernelios_wallpaper.png").convert("RGB")
 # cover-fit в 1024x768
 scale = max(W / wp.width, H / wp.height)
 nw, nh = round(wp.width * scale), round(wp.height * scale)

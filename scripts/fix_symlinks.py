@@ -2,7 +2,7 @@
 """fix_symlinks.py: usrmerge-симлинки (bin/sbin/lib -> usr/...) + проверка ключевых файлов rootfs."""
 import os, sys
 
-R = "/home/z/my-project/build/rootfs"
+R = os.environ.get("KERNELLI_BUILD", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build")) + "/rootfs"
 
 # 1. usrmerge-симлинки
 links = {"bin": "usr/bin", "sbin": "usr/sbin", "lib": "usr/lib"}

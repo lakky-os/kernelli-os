@@ -1,7 +1,9 @@
 #!/bin/bash
 # Конфигурация rootfs: X11 + IceWM + автологин + пейджер/пагинг + BBTK/XMD
 set -e
-R=/home/z/my-project/build/rootfs
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
+R=$B/rootfs
 KVER=$(ls "$R/lib/modules" | head -1)
 echo "kernel: $KVER"
 
@@ -290,7 +292,8 @@ mkdir -p "$R/root/.icewm"
 cp "$R/home/user/.icewm/preferences" "$R/root/.icewm/" 2>/dev/null || true
 
 # ---------- depmod для rootfs ----------
-B=/home/z/my-project/build
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
 if [ -x "$B/tools/kmod/usr/sbin/depmod" ]; then
   export LD_LIBRARY_PATH="$R/usr/lib/x86_64-linux-gnu:$R/lib/x86_64-linux-gnu"
   "$B/tools/kmod/usr/sbin/depmod" -b "$R" "$KVER"

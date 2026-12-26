@@ -3,9 +3,10 @@
 # обычный шрифт TTF с кириллицей (DejaVu), реальные GNU-иконки (gnome-icon-theme),
 # курсор Adwaita, pcmanfm-стол, текстовая kernel panic, никакой графики в консоли.
 set -e
-B=/home/z/my-project/build
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
 R=$B/rootfs
-S=/home/z/my-project/scripts
+S="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 
 # ---------- 1. пользователь и sudo ----------
 grep -qs "^user:" "$R/etc/passwd" || echo "user:x:1000:1000:Kernelli OS User:/home/user:/bin/bash" >> "$R/etc/passwd"
@@ -48,7 +49,7 @@ mkdir -p "$R/root/Desktop/Мои файлы"
 mkdir -p "$R/usr/bin" "$R/usr/local/bin" "$R/usr/lib/xmd" "$R/usr/share/pixmaps"
 [ -f "$R/usr/bin/xmd-services" ] || { echo "!! xmd-services не собран"; exit 1; }
 # иконка панели пользователя — левый край tint2
-cp -f /home/z/my-project/upload/icon_tint2.png "$R/usr/share/pixmaps/icon_tint2.png"
+cp -f "$KERNELLI_UPLOAD"/icon_tint2.png "$R/usr/share/pixmaps/icon_tint2.png"
 
 # ---------- 3. xmd CLI ----------
 cat > "$R/usr/local/bin/xmd" <<'EOF'
@@ -147,8 +148,8 @@ item_radius        = 2
 item_border        = 0
 item_font          = DejaVu Sans 11
 font               = DejaVu Sans 11
-icon_size          = 22
-icon_theme         = Adwaita
+icon_size          = 24
+icon_theme         = gnome
 csv_cmd            = cat /etc/jgmenu/xmd.csv
 sep_font           = DejaVu Sans 10
 sep_markup         = <b>%s</b>
@@ -169,7 +170,6 @@ cat > "$R/etc/jgmenu/xmd.csv" <<'EOF'
 Интернет,^checkout(net),web-browser
 Мультимедиа,^checkout(media),applications-multimedia
 ^sep()
-Перезагрузка в XMD Recovery,sudo /usr/local/bin/xmd recovery,system-shutdown
 Перезагрузка,sudo systemctl reboot,system-shutdown
 Выключение,sudo systemctl poweroff,system-shutdown
 ^tag(sys)
@@ -323,7 +323,6 @@ cat > "$R/etc/xdg/openbox/menu.xml" <<'EOF'
     <separator />
     <item label="Установить Kernelli OS на диск"><action name="Execute"><execute>calamares</execute></action></item>
     <separator />
-    <item label="Перезагрузка в XMD Recovery"><action name="Execute"><execute>sudo /usr/local/bin/xmd recovery</execute></action></item>
     <item label="Перезагрузка"><action name="Execute"><execute>sudo systemctl reboot</execute></action></item>
     <item label="Выключение"><action name="Execute"><execute>sudo systemctl poweroff</execute></action></item>
   </menu>
@@ -424,25 +423,80 @@ EOF
 # ---------- 9b. выбор WM: /etc/kernelli/wm (по умолчанию openbox) ----------
 mkdir -p "$R/etc/kernelli"
 printf 'openbox\n' > "$R/etc/kernelli/wm"
+
+# xmd-session: ЦИКЛ сессии. Пока X жив, цикл читает /etc/kernelli/wm и держит
+# активный WM в переднем плане. Смена WM = запись файла + убить старый WM
+# (kernelli-wm-apply) — панель tint2, стол и Xorg НЕ перезапускаются.
+cat > "$R/usr/local/bin/xmd-session" <<'EOF'
+#!/bin/sh
+# Сессия Kernelli OS: WM в переднем плане, переключение «на живую».
+while :; do
+  WM=$(cat /etc/kernelli/wm 2>/dev/null | head -1)
+  case "$WM" in
+    xfwm4)
+      if command -v xfwm4 >/dev/null 2>&1; then
+        xfwm4 --sm-client-disable >/dev/null 2>&1 || true
+      else
+        openbox
+      fi
+      ;;
+    ""|openbox)
+      openbox
+      ;;
+    *)
+      if command -v "$WM" >/dev/null 2>&1; then
+        "$WM"
+      else
+        openbox
+      fi
+      ;;
+  esac
+  sleep 0.5
+done
+EOF
+chmod 755 "$R/usr/local/bin/xmd-session"
+
+# kernelli-wm-apply: применить смену WM, не трогая панель/стол/Xorg
+cat > "$R/usr/local/bin/kernelli-wm-apply" <<'EOF'
+#!/bin/sh
+# Убивает активный WM; цикл xmd-session перечитывает /etc/kernelli/wm
+# и запускает новый. tint2/pcmanfm/nm-applet продолжают работать.
+wm=$(cat /etc/kernelli/wm 2>/dev/null | head -1)
+echo "kernelli-wm-apply: переключаю на ${wm:-openbox}"
+pgrep -x xfwm4 >/dev/null 2>&1 && pkill -x xfwm4 2>/dev/null
+pgrep -x openbox >/dev/null 2>&1 && openbox --exit >/dev/null 2>&1
+pgrep -x icewm  >/dev/null 2>&1 && pkill -x icewm 2>/dev/null
+pgrep -x marco  >/dev/null 2>&1 && pkill -x marco 2>/dev/null
+pgrep -x fluxbox >/dev/null 2>&1 && pkill -x fluxbox 2>/dev/null
+exit 0
+EOF
+chmod 755 "$R/usr/local/bin/kernelli-wm-apply"
+
+# kernelli-screen-init: автоподгонка + добавление популярных режимов экрана
+# (cvt + xrandr --newmode/--addmode), чтобы в настройках был выбор, а не один режим.
+cat > "$R/usr/local/bin/kernelli-screen-init" <<'EOF'
+#!/bin/sh
+# Автоподгонка под экран + полный список разрешений.
+xrandr --auto >/dev/null 2>&1 || true
+for OUT in $(xrandr --current 2>/dev/null | awk '/ connected/{print $1}'); do
+  for RES in 800x600 1024x768 1152x864 1280x720 1280x800 1366x768 1440x900 1600x900 1680x1050 1920x1080; do
+    xrandr --current 2>/dev/null | grep -qE "^   $RES( |$)" && continue
+    MODELINE=$(gtf ${RES%x*} ${RES#*x} 60 2>/dev/null | awk '/Modeline/{sub(/^[[:space:]]*Modeline /,""); print; exit}')
+    [ -n "$MODELINE" ] || continue
+    NAME=$(echo "$MODELINE" | awk '{print $1}' | tr -d '"')
+    xrandr --newmode $MODELINE >/dev/null 2>&1 || continue
+    xrandr --addmode "$OUT" "$NAME" >/dev/null 2>&1 || true
+  done
+done
+exit 0
+EOF
+chmod 755 "$R/usr/local/bin/kernelli-screen-init"
+
+# xmd-startwm оставлен как точка входа (используется .xinitrc): сессия-цикл
 cat > "$R/usr/local/bin/xmd-startwm" <<'EOF'
 #!/bin/sh
-# Запуск WM по выбору из /etc/kernelli/wm (настройки Kernelli OS → «Оконный менеджер»)
-WM=$(cat /etc/kernelli/wm 2>/dev/null | head -1)
-case "$WM" in
-  xfwm4)
-    # XFWM4 (как в Xubuntu): уходит в фон сам — держим сессию живой
-    xfwm4 --sm-client-disable --daemon >/dev/null 2>&1
-    exec tail -f /dev/null
-    ;;
-  openbox|"")
-    exec openbox
-    ;;
-  *)
-    # любой другой установленный WM (icewm, marco, fluxbox и пр.)
-    if command -v "$WM" >/dev/null 2>&1; then exec "$WM"; fi
-    exec openbox
-    ;;
-esac
+# Точка входа сессии: бесконечный цикл xmd-session (смена WM без перезапуска X).
+exec /usr/local/bin/xmd-session
 EOF
 chmod 755 "$R/usr/local/bin/xmd-startwm"
 
@@ -498,7 +552,7 @@ mkdir -p "$R/var/lib/apt/lists" "$R/var/cache/apt/archives"
 
 # ---------- 9e. обои Kernelli (7 картинок из репозитория) для настроек ----------
 mkdir -p "$R/usr/share/kernelli/wallpapers"
-W=/home/z/my-project/kernelli-os/wallpapers
+W="$KERNELLI_WALLPAPERS"
 for w in "$W"/*.png; do
   [ -e "$w" ] && cp -f "$w" "$R/usr/share/kernelli/wallpapers/"
 done
@@ -548,9 +602,11 @@ Type=xmd-app
 EOF
 
 # ---------- 11. сессия root: белый стол, pcmanfm --desktop, tint2, openbox ----------
-cat > "$R/root/.xinitrc" <<'EOF'
+# Общая подготовка X-сессии (root и user) — вынесена в kernelli-session-prep:
+cat > "$R/usr/local/bin/kernelli-session-prep" <<'EOF'
 #!/bin/sh
-# LANG первым: xrdb при LANG=C экранирует кириллицу в \U0000XXXX
+# Подготовка X-сессии Kernelli OS: локаль, раскладка, экран, звук, D-Bus,
+# одиночные экземпляры панели/стола/апплета (без дублей tint2) и доверие ярлыкам.
 export LANG=ru_RU.UTF-8
 [ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources" 2>/dev/null
 export XCURSOR_THEME=Adwaita
@@ -560,9 +616,8 @@ xsetroot -cursor_name left_ptr
 xset m 1 1
 # русский язык в X11: us/ru переключение Alt+Shift
 setxkbmap -layout us,ru -option grp:alt_shift_toggle,grp_led:scroll 2>/dev/null
-# автоподгонка под экран: применяем оптимальный режим текущего монитора
-xrandr --auto >/dev/null 2>&1 || true
-echo OPENBOX-STARTED > /dev/console 2>/dev/null || true
+# автоподгонка под экран + полный список разрешений (cvt/xrandr)
+/usr/local/bin/kernelli-screen-init >/dev/null 2>&1 || true
 # звук: миксеры ALSA в рабочее состояние (PulseAudio уже запущен службой
 # xmd-audio.service при загрузке — сокет /var/run/pulse/native)
 /usr/sbin/alsactl init 0 >/dev/null 2>&1 || true
@@ -572,9 +627,30 @@ amixer sset PCM 100% unmute >/dev/null 2>&1 || true
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
 mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null; chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
 eval "$(dbus-launch --sh-syntax --exit-with-session 2>/dev/null)" >/dev/null 2>&1 || true
+# ОДИНОЧНЫЕ экземпляры панели и стола: старые убиваем до запуска новых —
+# иначе после перезапуска X появляются ДВЕ панели tint2 (баг 1.6.0)
+pkill -f 'tint2 -c /etc/tint2' >/dev/null 2>&1 || true
+pkill -f 'pcmanfm --desktop' >/dev/null 2>&1 || true
+pkill -x nm-applet >/dev/null 2>&1 || true
+sleep 0.3
+# Доверие ярлыкам рабочего стола: двойной клик запускает приложение сразу,
+# без диалога «Запустить файл…» (metadata::trusted, как требует pcmanfm)
+for f in "$HOME"/Desktop/*.desktop; do
+  [ -e "$f" ] || continue
+  chmod +x "$f" 2>/dev/null || true
+  gio set "$f" metadata::trusted true >/dev/null 2>&1 || true
+done
+exit 0
+EOF
+chmod 755 "$R/usr/local/bin/kernelli-session-prep"
+
+cat > "$R/root/.xinitrc" <<'EOF'
+#!/bin/sh
+/usr/local/bin/kernelli-session-prep || true
+echo OPENBOX-STARTED > /dev/console 2>/dev/null || true
 # апплет NetworkManager в трее панели (сеть/Wi-Fi, manage — щелчком по значку)
 ( sleep 3; nm-applet >/tmp/nm-applet.log 2>&1 ) &
-# рабочий стол pcmanfm: белый фон, иконки ~/Desktop, правый клик — Создать папку/файл
+# рабочий стол pcmanfm: обои, иконки ~/Desktop, правый клик — меню стола
 pcmanfm --desktop --profile default >/tmp/pcmanfm.log 2>&1 &
 # панель tint2 внизу (клик по иконке слева — jgmenu)
 tint2 -c /etc/tint2/xmd.tint2rc >/tmp/tint2.log 2>&1 &
@@ -586,30 +662,15 @@ if grep -qs 'testdiag=1' /proc/cmdline; then ( sleep 14; echo "--- tint2.log:"; 
 if grep -qs 'brandcheck=1' /proc/cmdline; then ( sleep 12; echo "=== BRANDCHECK ==="; grep -E '^(NAME|PRETTY_NAME|ID)=' /usr/lib/os-release; echo "hostname: $(hostname)"; echo "lsb: $(cat /etc/lsb-release 2>/dev/null | grep DISTRIB_ID)"; WID=$(xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -oE '0x[0-9a-f]+' | head -1); echo "WM: $(xprop -id $WID _NET_WM_NAME 2>/dev/null)"; echo "=== END BRANDCHECK ===" ) >/dev/console 2>&1 & fi
 # диагностика звука/сети/приложений: testmedia=1 (пункт GRUB «Диагностика»)
 if grep -qs 'testmedia=1' /proc/cmdline; then ( sleep 16; /usr/local/bin/xmd-media-diag ) >/dev/console 2>&1 & fi
+# wmcheck: список режимов xrandr + число панелей tint2 (для автотеста 1.6.1)
+if grep -qs 'wmcheck=1' /proc/cmdline; then ( sleep 10; echo "=== WMCHECK ==="; WID=$(xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -oE '0x[0-9a-f]+' | head -1); echo "WM: $(xprop -id $WID _NET_WM_NAME 2>/dev/null)"; echo "tint2 count: $(pgrep -cx tint2 2>/dev/null)"; echo "pcmanfm count: $(pgrep -cx pcmanfm 2>/dev/null)"; echo "--- modes:"; xrandr --current 2>/dev/null | sed -n '1,12p'; echo "=== END WMCHECK ===" ) >/dev/console 2>&1 & fi
 exec /usr/local/bin/xmd-startwm
 EOF
 chmod 755 "$R/root/.xinitrc"
 
 cat > "$R/home/user/.xinitrc" <<'EOF'
 #!/bin/sh
-# LANG первым: xrdb при LANG=C экранирует кириллицу в \U0000XXXX
-export LANG=ru_RU.UTF-8
-[ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources"
-export XCURSOR_THEME=Adwaita
-export XCURSOR_SIZE=24
-hsetroot -solid "#101018"
-xsetroot -cursor_name left_ptr
-xset m 1 1
-setxkbmap -layout us,ru -option grp:alt_shift_toggle,grp_led:scroll 2>/dev/null
-# автоподгонка под экран
-xrandr --auto >/dev/null 2>&1 || true
-# звук: миксеры ALSA (PulseAudio запущен службой xmd-audio.service при загрузке)
-/usr/sbin/alsactl init 0 >/dev/null 2>&1 || true
-amixer sset Master 100% unmute >/dev/null 2>&1 || true
-amixer sset PCM 100% unmute >/dev/null 2>&1 || true
-export XDG_RUNTIME_DIR=/run/user/$(id -u)
-mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null; chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
-eval "$(dbus-launch --sh-syntax --exit-with-session 2>/dev/null)" >/dev/null 2>&1 || true
+/usr/local/bin/kernelli-session-prep || true
 ( sleep 3; nm-applet >/tmp/nm-applet.log 2>&1 ) &
 pcmanfm --desktop --profile default >/tmp/pcmanfm.log 2>&1 &
 tint2 -c /etc/tint2/xmd.tint2rc >/tmp/tint2.log 2>&1 &
@@ -669,7 +730,7 @@ for h in /root /home/user; do
 show_wallpaper=1
 wallpaper=/usr/share/backgrounds/waves.png
 wallpaper_mode=stretch
-show_wm_menu=1
+show_wm_menu=0
 EOF
 done
 chown -R 1000:1000 "$R/home/user/.config" 2>/dev/null || true
@@ -884,7 +945,7 @@ chown -R 1000:1000 "$R/home/user/.config" 2>/dev/null || true
 # xmd-vlc запускает vlc от пользователя 'user', звук — через сокет PulseAudio
 # (root-сервер) с заранее синхронизированным cookie.
 mkdir -p "$R/root/.config/pulse" "$R/home/user/.config/pulse"
-python3 -c "import os,sys; open('/home/z/my-project/build/rootfs/root/.config/pulse/cookie','wb').write(os.urandom(256))"
+python3 -c "import os,sys; open('"${KERNELLI_BUILD:-$ROOT_GUESS/build}"/rootfs/root/.config/pulse/cookie','wb').write(os.urandom(256))"
 cp -f "$R/root/.config/pulse/cookie" "$R/home/user/.config/pulse/cookie"
 chown -R 1000:1000 "$R/home/user/.config/pulse" 2>/dev/null || true
 cat > "$R/usr/local/bin/xmd-vlc" <<'EOF'
@@ -898,9 +959,9 @@ chmod 755 "$R/usr/local/bin/xmd-vlc"
 # обои по умолчанию — тёмные (Волны); панель tint2 прозрачная и на них
 # выглядит как цельная чёрная, часы белым (см. историю 1.6)
 mkdir -p "$R/usr/share/backgrounds"
-python3 /home/z/my-project/kernelli-os/scripts/make_wallpaper.py >/dev/null 2>&1 || true
+python3 "$ROOT_GUESS"/scripts/make_wallpaper.py >/dev/null 2>&1 || true
 cp -f "$R/usr/share/kernelli/wallpapers/waves.png" "$R/usr/share/backgrounds/waves.png" 2>/dev/null || true
-[ -f "$R/usr/share/backgrounds/white.png" ] || python3 -c "from PIL import Image; Image.new('RGB',(1920,1080),(255,255,255)).save('/home/z/my-project/build/rootfs/usr/share/backgrounds/white.png')"
+[ -f "$R/usr/share/backgrounds/white.png" ] || python3 -c "from PIL import Image; Image.new('RGB',(1920,1080),(255,255,255)).save('"${KERNELLI_BUILD:-$ROOT_GUESS/build}"/rootfs/usr/share/backgrounds/white.png')"
 [ -f "$R/usr/share/backgrounds/white.png" ] && echo "wallpaper: OK" || echo "!! wallpaper не создан"
 
 # приглашение bash (свежая /etc без .bashrc)

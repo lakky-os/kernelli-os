@@ -1,7 +1,8 @@
 #!/bin/bash
 # Сборка initramfs: busybox + модули ядра + свой init (live-поиск носителя, overlay, XMD)
 set -e
-B=/home/z/my-project/build
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
 R=$B/rootfs
 INIT=$B/initramfs
 KVER=$(ls "$R/usr/lib/modules" | head -1)

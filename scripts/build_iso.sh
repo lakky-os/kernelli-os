@@ -4,7 +4,8 @@
 # UEFI: El Torito efi.img (FAT с bootx64.efi = grub x86_64-efi)
 # GRUB сам читает iso9660, поэтому squashfs в efi.img не нужен.
 set -e
-B=/home/z/my-project/build
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
 R=$B/rootfs
 ISO=$B/isotree
 # vmlinuz: из build/kernel (если rootfs уже удалена после сборки squashfs) либо из rootfs
@@ -17,7 +18,7 @@ export LD_LIBRARY_PATH="$B/tools/bin/usr/lib/x86_64-linux-gnu:$B/tools/bin/lib/x
 GRUB_PC="$B/tools/bin/usr/lib/grub/i386-pc"
 GRUB_EFI="$B/tools/bin/usr/lib/grub/x86_64-efi"
 
-[ -f "$B/xmd.squashfs" ] || { echo "нет xmd.squashfs — сначала build_xmd.sh"; exit 1; }
+[ -f "$B/xmd.squashfs" ] || echo "примечание: xmd.squashfs отсутствует — XMD Recovery убран (1.6.1), это не ошибка"
 
 rm -rf "$ISO"; mkdir -p "$ISO"/boot/grub/fonts $ISO/live
 
@@ -36,9 +37,7 @@ elif ls "$B"/debs/memtest86+_*.deb >/dev/null 2>&1; then
   [ -n "$MT" ] && cp "$MT" "$ISO/boot/memtest86+.bin" && echo "memtest: $(du -h "$ISO/boot/memtest86+.bin" | cut -f1)"
 fi
 ROOTSQ="$B/iso-root.squashfs"
-XMDQ="$B/xmd.squashfs"
 [ -f "$ROOTSQ" ] || { echo "нет iso-root.squashfs"; exit 1; }
-[ -f "$XMDQ" ] || { echo "нет xmd.squashfs — сначала build_xmd.sh"; exit 1; }
 
 cat > "$ISO/boot/grub/grub.cfg" <<EOF
 set timeout=5
@@ -55,7 +54,7 @@ background_image /boot/grub/background.png
 set color_normal=white/black
 set menu_color_normal=white/black
 set menu_color_highlight=black/light-gray
-menuentry "Запуск Kernelli OS 1.6 (X11: Openbox/XFWM4 + tint2)" {
+menuentry "Запуск Kernelli OS 1.6.1 (X11: Openbox/XFWM4 + tint2)" {
     echo "Загрузка ядра..."
     linux /boot/vmlinuz quiet loglevel=3 panic=0 console=tty1 console=ttyS0,115200n8 preempt=full threadirqs mitigations=off nowatchdog
     echo "Загрузка initramfs..."
@@ -70,14 +69,6 @@ menuentry "Проверка оперативной памяти (memtest86+)" {
 }
 menuentry "Демонстрация Kernel Panic (текстовый режим)" {
     linux /boot/vmlinuz loglevel=7 panic=0 console=tty1 console=ttyS0,115200n8 preempt=full threadirqs mitigations=off nowatchdog panic_demo
-    initrd /boot/initrd.xz
-}
-menuentry "XMD Recovery: Shell" {
-    linux /boot/vmlinuz quiet loglevel=3 panic=0 console=tty1 console=ttyS0,115200n8 preempt=full threadirqs mitigations=off nowatchdog xmd=shell
-    initrd /boot/initrd.xz
-}
-menuentry "XMD Recovery: Устранение ошибок" {
-    linux /boot/vmlinuz quiet loglevel=3 panic=0 console=tty1 console=ttyS0,115200n8 preempt=full threadirqs mitigations=off nowatchdog xmd=fix
     initrd /boot/initrd.xz
 }
 menuentry "Диагностика: звук, сеть, приложения" {
@@ -146,7 +137,6 @@ xorriso -as mkisofs \
   -isohybrid-gpt-basdat \
   -graft-points \
   "$ISO" \
-  /live/rootfs.squashfs="$ROOTSQ" \
-  /live/xmd.squashfs="$XMDQ"
+  /live/rootfs.squashfs="$ROOTSQ"
 
 echo "=== ISO готов: $B/icelive.iso ($(du -h "$B/icelive.iso" | cut -f1)) ==="

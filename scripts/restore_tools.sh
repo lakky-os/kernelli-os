@@ -1,7 +1,8 @@
 #!/bin/bash
 # Восстановление сборочных инструментов из deb-кеша (докачка: scripts/fetch_by_status.py)
 set -e
-B=/home/z/my-project/build
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
 T=$B/tools
 mkdir -p "$T/bin" "$T/kmod" "$T/busybox"
 

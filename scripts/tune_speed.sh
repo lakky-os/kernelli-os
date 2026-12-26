@@ -8,7 +8,9 @@
 #  6) маскировка фоновых таймеров (apt-daily и пр.) — ничто не отвлекает CPU
 #  7) systemd: DefaultEnvironment для X-сессии, низкие таймауты
 set -e
-R=/home/z/my-project/build/rootfs
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
+R=$B/rootfs
 
 # ---------- 1. sysctl ----------
 mkdir -p "$R/etc/sysctl.d"

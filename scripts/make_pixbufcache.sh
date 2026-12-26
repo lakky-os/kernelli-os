@@ -2,7 +2,9 @@
 # make_pixbufcache.sh — кеш загрузчиков gdk-pixbuf в rootfs (быстрый старт GTK-приложений).
 # Бинарник и библиотеки — из rootfs; пути в кеше заменяются на системные (/usr/...).
 set -e
-R=/home/z/my-project/build/rootfs
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
+R=$B/rootfs
 LOADERS_DIR="$R/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders"
 CACHE="$LOADERS_DIR/loaders.cache"
 

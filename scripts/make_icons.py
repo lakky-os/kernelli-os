@@ -3,7 +3,7 @@
    Плюс: k-логотип (BBTK) и icon_tint2.png (иконка кнопки меню в панели)."""
 import os, glob, subprocess
 
-B = "/home/z/my-project/build"
+B = "os.environ.get("KERNELLI_BUILD", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build"))"
 OUT = f"{B}/rootfs/usr/share/icons/xmd"
 os.makedirs(OUT, exist_ok=True)
 
@@ -44,12 +44,12 @@ if missing:
     print("!! не найдены:", missing)
 
 # ---------- K-логотип (BBTK) и иконка панели ----------
-src = "/home/z/my-project/scripts/bbtk/k_logo_256.png"
+src = "os.environ.get("KERNELLI_PROJECT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))/scripts/bbtk/k_logo_256.png"
 if os.path.exists(src):
     os.system(f'cp -f "{src}" "{OUT}/k-logo.png"')
     print("иконка: k-logo.png (BBTK)")
 
-tint = "/home/z/my-project/upload/icon_tint2.png"
+tint = "os.environ.get("KERNELLI_UPLOAD", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "upload"))/icon_tint2.png"
 if os.path.exists(tint):
     os.system(f'cp -f "{tint}" "{OUT}/icon_tint2.png"')
     print("иконка: icon_tint2.png (кнопка меню в tint2)")

@@ -3,7 +3,8 @@
 # Обои/брендинг + последовательность модулей + unpackfs из live-носителя
 # (initramfs монтирует носитель в /run/live/medium).
 set -e
-B=/home/z/my-project/build
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
 R=$B/rootfs
 
 C="$R/etc/calamares"
@@ -115,7 +116,7 @@ python3 - "$B" <<'PYEOF'
 import sys, os
 from PIL import Image
 b = sys.argv[1]
-src = "/home/z/my-project/kernelli-os/wallpapers/waves.png"
+src = ""$KERNELLI_WALLPAPERS"/waves.png"
 out = f"{b}/rootfs/etc/calamares/branding/kernelli/logo.png"
 if os.path.exists(src):
     im = Image.open(src).convert("RGB")

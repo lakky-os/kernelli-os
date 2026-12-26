@@ -1,12 +1,13 @@
 #!/bin/bash
 # boot_qemu.sh — фоновый запуск icelive в QEMU с QMP для интерактивных тестов.
-# Использование: boot_qemu.sh bios|uefi iso|img [MEDIA]
-cd /home/z/my-project
-B=build
+# Использование: boot_qemu.sh bios|uefi iso [MEDIA]
+#   KERNELLI_BUILD=<путь к build>  — рабочая папка (по умолчанию <репо>/build)
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+B="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
 FW=${1:-bios}
 MEDIA=${2:-iso}
 Q=$B/tools/qemu/usr/bin/qemu-system-x86_64
-export LD_LIBRARY_PATH="$(pwd)/$B/tools/qemu/usr/lib/x86_64-linux-gnu:$(pwd)/$B/tools/qemu/lib/x86_64-linux-gnu"
+export LD_LIBRARY_PATH="$B/tools/qemu/usr/lib/x86_64-linux-gnu:$B/tools/qemu/lib/x86_64-linux-gnu"
 LOG="$B/boot-test-$FW.log"
 rm -f "$LOG" /tmp/qmp.sock /tmp/bootflag
 ARGS=(-m 2048 -smp 2 -vga std -display none -monitor none -no-reboot
@@ -14,7 +15,7 @@ ARGS=(-m 2048 -smp 2 -vga std -display none -monitor none -no-reboot
       -usb -device usb-tablet
       -audiodev wav,id=snd0,path=/tmp/qemu-audio2.wav
       -device intel-hda -device hda-duplex,audiodev=snd0
-      -L "$(pwd)/$B/tools/qemu/usr/share/qemu" -L "$(pwd)/$B/tools/qemu/usr/share/seabios"
+      -L "$B/tools/qemu/usr/share/qemu" -L "$B/tools/qemu/usr/share/seabios"
       -netdev user,id=n0 -device e1000,netdev=n0)
 if [ "$MEDIA" = "iso" ]; then
   ARGS+=(-cdrom "$B/icelive.iso" -boot d)

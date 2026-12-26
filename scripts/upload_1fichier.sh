@@ -1,11 +1,13 @@
 #!/bin/bash
 # Гостевая загрузка файла на 1fichier.com (стриминг curl, без буферов в RAM).
 # Использование: upload_1fichier.sh [файл] [суффикс-лога]
+ROOT_GUESS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+BUILD="${KERNELLI_BUILD:-$ROOT_GUESS/build}"
 UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-ZIP="${1:-/home/z/my-project/download/icelive.zip}"
+ZIP="${1:-$(dirname "$ROOT_GUESS")/download/icelive.zip}"
 SFX="${2:-}"
-LOG="/home/z/my-project/build/1f_upload${SFX}.log"
-OUT="/home/z/my-project/build/1f_link${SFX}.txt"
+LOG="$BUILD/1f_upload${SFX}.log"
+OUT="$BUILD/1f_link${SFX}.txt"
 JAR="/tmp/fibig${SFX}.jar"
 [ -f "$ZIP" ] || { echo "нет файла: $ZIP"; exit 1; }
 
