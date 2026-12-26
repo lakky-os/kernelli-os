@@ -112,11 +112,11 @@ style:
 EOF
 
 # логотип: обои «волны» (компактная версия) либо текущий wallpaper
-python3 - "$B" <<'PYEOF'
+python3 - "$B" "$KERNELLI_WALLPAPERS/waves.png" <<'PYEOF'
 import sys, os
 from PIL import Image
 b = sys.argv[1]
-src = ""$KERNELLI_WALLPAPERS"/waves.png"
+src = sys.argv[2]
 out = f"{b}/rootfs/etc/calamares/branding/kernelli/logo.png"
 if os.path.exists(src):
     im = Image.open(src).convert("RGB")

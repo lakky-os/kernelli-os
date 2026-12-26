@@ -3,7 +3,7 @@
    Плюс: k-логотип (BBTK) и icon_tint2.png (иконка кнопки меню в панели)."""
 import os, glob, subprocess
 
-B = "os.environ.get("KERNELLI_BUILD", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build"))"
+B = os.environ.get("KERNELLI_BUILD", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build"))
 OUT = f"{B}/rootfs/usr/share/icons/xmd"
 os.makedirs(OUT, exist_ok=True)
 

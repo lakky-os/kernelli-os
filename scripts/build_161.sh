@@ -18,6 +18,7 @@ R="$B/rootfs"
 S="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"   # скрипты из репозитория
 export KERNELLI_BUILD="$B"
 export KERNELLI_UPLOAD="${KERNELLI_UPLOAD:-$(dirname "$ROOT_GUESS")/upload}"
+export KERNELLI_WALLPAPERS="${KERNELLI_WALLPAPERS:-$ROOT_GUESS/wallpapers}"
 DEBS="$B/debs"
 
 mkdir -p "$B"
