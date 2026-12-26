@@ -1,0 +1,6 @@
+# manifest_essentials.txt — базовые утилиты, без которых ломаются скрипты
+mawk
+bc
+less
+psmisc
+time

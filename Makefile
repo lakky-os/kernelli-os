@@ -21,7 +21,7 @@ export KERNELLI_UPLOAD ?= $(ROOT)/../upload
 S := $(ROOT)/scripts
 B := $(KERNELLI_BUILD)
 
-MANIFESTS := full kernel media ru tools qemu_full vlcl10n 160 dev apps
+MANIFESTS := full kernel media ru tools qemu_full vlcl10n 160 dev apps essentials
 
 .PHONY: help deps fetch build all iso run run-uefi test test-uefi shot clean distclean release check
 
