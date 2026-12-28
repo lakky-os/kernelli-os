@@ -1,9 +1,9 @@
 {
   "channel": "stable",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "date": "2026-12-28",
-  "notes": "Тест механизма обновлений: файл версии теперь входит в пакет — после обновления система корректно показывает 1.6.4. Приложение «Тест обновлений KernelOS» отображает версию и дату обновления.",
-  "min_version": "1.6.2",
-  "url": "https://github.com/lakky-os/kerneliols-updates/releases/download/v1.6.4/kerneliols-update-1.6.4.tar.zst",
-  "sha256": "f0dacf5e2e9cca2dd01817e1c6234fee9e0be47e36bab6e4e85881a37e545dd3"
+  "notes": "Восстановление «как в 1.6.1»: zstd (обновления работают), блокнот, приложение настроек kernelli-settings, иконки в меню, все старые обои. Обновление доступно системам 1.6.5+; системам 1.6.2–1.6.4 нужен новый ISO 1.6.5 (без zstd пакет не распакуется).",
+  "min_version": "1.6.5",
+  "url": "https://github.com/lakky-os/kerneliols-updates/releases/download/v1.6.5/kerneliols-update-1.6.5.tar.zst",
+  "sha256": "e4183c430f80abdda300ee6eee49ca6e98ad60865b03ae103c04642633aa82e6"
 }

@@ -1,0 +1,65 @@
+^sep(Kernelli OS)
+Интернет,^checkout(internet),applications-internet
+Мультимедиа,^checkout(multimedia),applications-multimedia
+Стандартные,^checkout(utility),applications-accessories
+Графика,^checkout(graphics),applications-graphics
+Настройки,^checkout(settings),preferences-desktop
+Система,^checkout(system),applications-system
+^sep()
+Установить Kernelli OS,install-kernelli,/usr/share/pixmaps/kernelos-logo.png
+Обновление KernelOS,kos-updater,/usr/share/pixmaps/kos-updater.png
+^sep()
+Перезагрузка,systemctl reboot,view-refresh
+Выключение,systemctl poweroff,system-shutdown
+Интернет,^tag(internet)
+Назад,^back(),go-previous
+^sep(Интернет)
+Firefox ESR,firefox-esr,firefox-esr
+Мультимедиа,^tag(multimedia)
+Назад,^back(),go-previous
+^sep(Мультимедиа)
+VLC медиаплеер,vlc,vlc
+Регулятор громкости,pavucontrol,multimedia-volume-control
+Стандартные,^tag(utility)
+Назад,^back(),go-previous
+^sep(Стандартные)
+Блокнот,mousepad,org.xfce.mousepad
+Файловый менеджер,pcmanfm,system-file-manager
+Терминал,lxterminal,lxterminal
+Архиватор,xarchiver,xarchiver
+Снимок экрана,gnome-screenshot --interactive,camera-photo
+Монитор ресурсов,^term(htop),utilities-system-monitor
+Midnight Commander,^term(mc),utilities-terminal
+Графика,^tag(graphics)
+Назад,^back(),go-previous
+^sep(Графика)
+Просмотр изображений,gpicview,gpicview
+Настройки,^tag(settings)
+Назад,^back(),go-previous
+^sep(Настройки)
+Настройки Kernelli,kernelli-settings,preferences-system
+Обои рабочего стола,^checkout(wallpapers),preferences-desktop-wallpaper
+Экран (разрешение),lxrandr,preferences-desktop-display
+Панель (tint2conf),tint2conf,preferences-desktop
+Обновление KernelOS,kos-updater,/usr/share/pixmaps/kos-updater.png
+Обновить пакеты Debian,kos-updater --apt,/usr/share/pixmaps/kos-updater.png
+Обои,^tag(wallpapers)
+Назад,^back(),go-previous
+^sep(Обои рабочего стола)
+Волны (основные),kos-set-wallpaper /usr/share/backgrounds/waves.png,image-x-generic
+Круги,kos-set-wallpaper /usr/share/backgrounds/circles.png,image-x-generic
+Градиент,kos-set-wallpaper /usr/share/backgrounds/gradient.png,image-x-generic
+Матрица,kos-set-wallpaper /usr/share/backgrounds/matrix.png,image-x-generic
+Сетка,kos-set-wallpaper /usr/share/backgrounds/mesh.png,image-x-generic
+Звёзды,kos-set-wallpaper /usr/share/backgrounds/stars.png,image-x-generic
+Треугольники,kos-set-wallpaper /usr/share/backgrounds/triangles.png,image-x-generic
+KernelOS (классические),kos-set-wallpaper /usr/share/backgrounds/kernelos-wallpaper.png,image-x-generic
+Белый фон,kos-set-wallpaper /usr/share/backgrounds/white.png,image-x-generic
+Система,^tag(system)
+Назад,^back(),go-previous
+^sep(Система)
+Настройки Kernelli,kernelli-settings,preferences-system
+Терминал,lxterminal,lxterminal
+Midnight Commander,^term(mc),utilities-terminal
+Монитор ресурсов,^term(htop),utilities-system-monitor
+О системе,^term(cat /etc/os-release),dialog-information

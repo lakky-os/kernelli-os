@@ -284,11 +284,17 @@ do_gui() {
         exit 3
     }
 
+    # ВАЖНО: результат apply_update возвращается через временный файл —
+    # переменная, присвоенная в субшелле (внутри конвейера в zenity),
+    # НЕ видна в родительском процессе. В 1.6.3 это приводило к пустому
+    # «Код ошибки» и ложному «Обновление не установлено» даже при успехе.
     res=""
+    RES_FILE="$(mktemp /tmp/kos-apply.XXXXXX)"
     ( echo "# Проверка контрольной суммы..."
       echo "30"
       sleep 0.2
       res="$(apply_update "$dest" "$sha")"
+      printf '%s' "$res" > "$RES_FILE"
       if [ "$res" = "OK" ]; then
           echo "# Обновление установлено"
           echo "100"
@@ -301,13 +307,22 @@ do_gui() {
           --width=480 --percentage=0 --auto-close \
           --text="Установка обновления KernelOS $remote..." 2>/dev/null
 
+    res="$(cat "$RES_FILE" 2>/dev/null)"
+    rm -f "$RES_FILE" 2>/dev/null
+
     if [ "$res" = "OK" ]; then
         zenity --info --title="KernelOS — обновление" --width=460 \
           --text="KernelOS обновлён до версии $remote.\n\nРекомендуется перезагрузить систему,\nчтобы все изменения вступили в силу." 2>/dev/null
         log "UPDATE SUCCESS $current -> $remote"
     else
+        local hint=""
+        case "$res" in
+            UNTARFAIL) hint="В системе нет утилиты zstd —\nскачайте свежий ISO Kernelli OS\n(исправлено начиная с 1.6.5)." ;;
+            SHAFAIL)   hint="Пакет повреждён при загрузке.\nПроверьте интернет и повторите." ;;
+            "")        hint="Причина неизвестна (сбой до применения).\nСм. журнал: $LOG_FILE" ;;
+        esac
         zenity --error --title="KernelOS — обновление" --width=460 \
-          --text="Обновление не установлено.\nКод ошибки: $res\n\nЖурнал: $LOG_FILE" 2>/dev/null
+          --text="Обновление не установлено.\nКод ошибки: $res\n\n$hint\n\nЖурнал: $LOG_FILE" 2>/dev/null
         exit 4
     fi
 }

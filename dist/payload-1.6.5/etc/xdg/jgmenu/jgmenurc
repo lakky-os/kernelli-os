@@ -1,0 +1,40 @@
+# Kernelli OS 1.6.5 — меню jgmenu
+# позиция и внешний вид
+menu_margin_x = 4
+menu_margin_y = 40
+menu_width = 320
+menu_height_min = 300
+menu_height_max = 560
+menu_mode = classic
+menu_font = DejaVu Sans 10
+menu_font_fallback = xtgx lgcy Cyrillic DejaVu Sans
+menu_color_title = #e6ecff
+menu_color_norm_bg = #16203c
+menu_color_norm_fg = #d8e0ff
+menu_color_sel_bg = #2a3a6e
+menu_color_sel_fg = #ffffff
+menu_color_sep_fg = #3a4a86
+menu_radius = 8
+menu_border = 1
+menu_border_color = #3a4a86
+menu_halign = left
+menu_valign = top
+menu_show_at_pointer = 1
+
+# иконки
+icon_theme = gnome
+icon_size = 22
+icon_norm_alpha = 90
+icon_sel_alpha = 100
+
+# меню: наш статичный русский CSV (полностью контролируемое меню)
+csv_cmd = cat /etc/jgmenu/menu.csv
+
+# задержка раскрытия подменю, мс
+sub_spacing = 6
+item_height = 30
+item_padding = 4
+item_radius = 4
+sep_height = 8
+gap_x = 6
+gap_y = 30

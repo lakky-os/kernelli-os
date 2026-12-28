@@ -1,0 +1,337 @@
+#!/bin/bash
+# ============================================================
+# kos-updater — Kernelli OS system updater (GitHub channel)
+# Kernelli OS 1.6.2
+#
+# Updates the OS without downloading an ISO image.
+# Updates are distributed as tar.zst packages published in a
+# GitHub repository (raw.githubusercontent / GitHub Releases)
+# until the project gets its own website.
+#
+# Usage:
+#   kos-updater            — interactive GUI (zenity)
+#   kos-updater --check    — quiet check, notify if update found
+#   kos-updater --apply <pkg> <sha256>
+#   kos-updater --apt      — update Debian packages (apt upgrade)
+# ============================================================
+set -u
+
+# Пути можно переопределить переменными окружения (для тестов и отладки):
+#   KOS_UPDATER_CONF, KOS_VERSION_FILE, KOS_CACHE_DIR, KOS_LOG_FILE, KOS_STAMP_DIR
+CONF="${KOS_UPDATER_CONF:-/etc/kos-updater.conf}"
+VER_FILE="${KOS_VERSION_FILE:-/etc/kernelli/version}"
+CACHE_DIR="${KOS_CACHE_DIR:-/var/cache/kos-updater}"
+LOG_FILE="${KOS_LOG_FILE:-/var/log/kos-updater.log}"
+STAMP_DIR="${KOS_STAMP_DIR:-/var/lib/kos-updater}"
+
+# --- defaults (overridden by $CONF) ---
+MANIFEST_URL="https://raw.githubusercontent.com/lakky-os/kerneliols-updates/main/manifest.json"
+UPDATE_CHANNEL="stable"
+
+[ -s "$CONF" ] && . "$CONF"
+
+CURL_OPTS="--max-time 20 --fail --silent --location"
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG_FILE" 2>/dev/null || true; }
+
+# ------------------------------------------------------------
+is_root() { [ "$(id -u)" = "0" ]; }
+
+run_root() {
+    if is_root; then
+        "$@"
+    elif sudo -n true 2>/dev/null; then
+        sudo -n "$@"
+    elif have pkexec; then
+        pkexec env DISPLAY="${DISPLAY:-}" XAUTHORITY="${XAUTHORITY:-}" "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+# ------------------------------------------------------------
+# version comparison: 1 = a newer, 0 equal, -1 b newer
+# ------------------------------------------------------------
+ver_cmp() {
+    python3 - "$1" "$2" <<'EOF'
+import sys
+def key(v):
+    out = []
+    for part in v.strip().split('.'):
+        num = ''
+        for ch in part:
+            if ch.isdigit(): num += ch
+            else: break
+        out.append(int(num) if num else 0)
+        out.append(part[len(num):] if len(part) > len(num) else '')
+    return out
+a, b = key(sys.argv[1]), key(sys.argv[2])
+print("1" if a > b else ("-1" if a < b else "0"))
+EOF
+}
+
+# ------------------------------------------------------------
+# manifest fetch + parse (python3, no jq dependency)
+# ------------------------------------------------------------
+fetch_manifest() {
+    # две попытки: сеть/Wi-Fi могут «моргать» (1.6.2)
+    local m i
+    for i in 1 2; do
+        m="$(curl $CURL_OPTS "$MANIFEST_URL" 2>/dev/null)" && [ -n "$m" ] && { echo "$m"; return 0; }
+        m="$(wget -q -T 20 -O - "$MANIFEST_URL" 2>/dev/null)" && [ -n "$m" ] && { echo "$m"; return 0; }
+        [ "$i" = 1 ] && sleep 2
+    done
+    return 1
+}
+
+mf_field() {
+    python3 - "$1" "$2" <<'EOF'
+import sys, json
+try:
+    data = json.loads(sys.argv[1])
+except Exception:
+    sys.exit(1)
+v = data.get(sys.argv[2], "")
+if isinstance(v, (dict, list)):
+    v = json.dumps(v, ensure_ascii=False)
+print(v)
+EOF
+}
+
+# min_version: манифест может требовать минимальную версию ОС для автообновления
+min_version_block() {  # $1=manifest; 0 = обновлять можно, 1 = установленная версия слишком старая
+    local minv cur
+    minv="$(mf_field "$1" min_version)"
+    [ -z "$minv" ] && return 0
+    cur="$(current_version)"
+    [ "$(ver_cmp "$cur" "$minv")" = "-1" ] && return 1
+    return 0
+}
+
+manifest_valid() {
+    python3 - "$1" <<'EOF'
+import sys, json
+try:
+    d = json.loads(sys.argv[1])
+    ok = all(k in d for k in ("version", "url", "sha256"))
+except Exception:
+    ok = False
+sys.exit(0 if ok else 1)
+EOF
+}
+
+# ------------------------------------------------------------
+current_version() {
+    if [ -s "$VER_FILE" ]; then
+        head -n1 "$VER_FILE" | tr -d ' \t'
+    else
+        grep -oP '(?<=KERNELIOS_VERSION=).*' /etc/os-release 2>/dev/null || echo "unknown"
+    fi
+}
+
+check_update() {
+    local current manifest remote cmp
+    current="$(current_version)"
+    manifest="$(fetch_manifest)" || return 2
+    manifest_valid "$manifest" || return 2
+    remote="$(mf_field "$manifest" version)"
+    cmp="$(ver_cmp "$remote" "$current")"
+    if [ "$cmp" = "1" ]; then
+        echo "$manifest"
+        return 0
+    fi
+    return 1
+}
+
+download_update() {  # $1 = url, $2 = dest file
+    local url="$1" dest="$2"
+    if have zenity; then
+        (curl --fail --location --silent "$url" -o "$dest" \
+              & CPID=$!
+         while kill -0 $CPID 2>/dev/null; do
+             sz=$(stat -c%s "$dest" 2>/dev/null || echo 0)
+             echo "$(( sz / 1024 ))"
+             sleep 0.3
+         done) | zenity --progress --title="KernelOS — загрузка обновления" \
+                --text="Загрузка пакета обновления..." \
+                --pulsate --no-cancel --auto-close --width=420 2>/dev/null
+        return $?
+    else
+        curl --fail --location --progress-bar "$url" -o "$dest"
+    fi
+}
+
+# ------------------------------------------------------------
+apply_update() {  # $1 = path to tar.zst, $2 = expected sha256
+    local pkg="$1" want="$2" got tmp res_ok
+    [ -f "$pkg" ] || { echo "NOFILE"; return 3; }
+    got="$(sha256sum "$pkg" | awk '{print $1}')"
+    if [ -n "$want" ] && [ "$got" != "$want" ]; then
+        echo "SHAFAIL"
+        return 4
+    fi
+    tmp="$(mktemp -d /tmp/kos-update.XXXXXX)"
+    if ! tar --zstd -xf "$pkg" -C "$tmp" 2>/dev/null; then
+        rm -rf "$tmp"; echo "UNTARFAIL"; return 5
+    fi
+    if grep -qs 'rm -rf /[[:space:]*]' "$tmp/update.sh" 2>/dev/null; then
+        rm -rf "$tmp"; echo "UNSAFE"; return 6
+    fi
+    if ! run_root tar --zstd -xf "$pkg" -C / ; then
+        rm -rf "$tmp"; echo "APPLYFAIL"; return 7
+    fi
+    if [ -f "$tmp/update.sh" ]; then
+        run_root bash "$tmp/update.sh" "$(current_version)" >> "$LOG_FILE" 2>&1 || true
+    fi
+    rm -rf "$tmp"
+    log "APPLIED package=$pkg"
+    echo "OK"
+}
+
+# ------------------------------------------------------------
+apt_upgrade() {
+    if have lxterminal && ! is_root && [ -n "${DISPLAY:-}" ]; then
+        exec lxterminal -t "KernelOS — обновление пакетов" -e "bash -c 'sudo apt-get update && sudo apt-get -y dist-upgrade; echo; echo Готово. Нажмите Enter...; read _'"
+    else
+        run_root apt-get update && run_root apt-get -y dist-upgrade
+    fi
+}
+
+# ------------------------------------------------------------
+# quiet check for autostart
+# ------------------------------------------------------------
+do_quiet_check() {
+    mkdir -p "$STAMP_DIR"
+    local manifest remote notes
+    if manifest="$(check_update)"; then
+        if ! min_version_block "$manifest"; then
+            log "SKIP: версия $(current_version) ниже min_version из манифеста"
+            exit 0
+        fi
+        remote="$(mf_field "$manifest" version)"
+        notes="$(mf_field "$manifest" notes)"
+        [ -z "$notes" ] && notes="Доступна новая версия KernelOS $remote."
+        echo "$manifest" > "$STAMP_DIR/last-manifest.json"
+        if have notify-send; then
+            notify-send -i kos-updater "KernelOS: доступно обновление" \
+                "Версия $remote доступна. Откройте «Обновление KernelOS» в Настройках." 2>/dev/null
+        fi
+    fi
+    exit 0
+}
+
+# ------------------------------------------------------------
+# interactive GUI
+# ------------------------------------------------------------
+do_gui() {
+    mkdir -p "$STAMP_DIR"
+    local current manifest remote notes url sha date res
+    current="$(current_version)"
+
+    if [ "$#" -ge 1 ] && [ -r "$1" ]; then
+        manifest="$(cat "$1")"
+        manifest_valid "$manifest" || manifest=""
+    else
+        manifest="$(fetch_manifest || true)"
+        manifest_valid "$manifest" || manifest=""
+    fi
+
+    if [ -z "$manifest" ]; then
+        zenity --error --title="KernelOS — обновление" --width=420 \
+          --text="Не удалось получить данные об обновлениях.\n\nПроверьте подключение к интернету и повторите попытку.\n\nСервер обновлений:\n$MANIFEST_URL" 2>/dev/null
+        exit 2
+    fi
+
+    remote="$(mf_field "$manifest" version)"
+    notes="$(mf_field "$manifest" notes)"
+    url="$(mf_field "$manifest" url)"
+    sha="$(mf_field "$manifest" sha256)"
+    date="$(mf_field "$manifest" date)"
+
+    minv="$(mf_field "$manifest" min_version)"
+    if [ -n "$minv" ] && [ "$(ver_cmp "$current" "$minv")" = "-1" ]; then
+        zenity --warning --title="KernelOS — обновление" --width=480 \
+          --text="Автообновление с версии $current недоступно:\nминимальная версия для обновления — $minv.\n\nСкачайте новый ISO-образ KernelOS $remote\nсо страницы Releases проекта и установите систему заново." 2>/dev/null
+        exit 0
+    fi
+
+    case "$(ver_cmp "$remote" "$current")" in
+    0)
+        zenity --info --title="KernelOS — обновление" --width=420 \
+          --text="Система обновлена.\n\nТекущая версия KernelOS: $current\nОбновлений не требуется." 2>/dev/null
+        exit 0
+        ;;
+    -1)
+        zenity --warning --title="KernelOS — обновление" --width=420 \
+          --text="Версия на сервере ($remote) старше установленной ($current).\nПроверьте канал обновлений в /etc/kos-updater.conf." 2>/dev/null
+        exit 0
+        ;;
+    esac
+
+    if ! zenity --question --title="KernelOS — доступно обновление" --width=520 \
+         --text="Текущая версия:  KernelOS $current\nНовая версия:     KernelOS $remote\n\n$notes\n\nОбновить систему прямо сейчас?\n(загрузка ISO не требуется)" 2>/dev/null; then
+        exit 1
+    fi
+
+    mkdir -p "$CACHE_DIR"
+    local dest="$CACHE_DIR/update-$remote.tar.zst"
+
+    download_update "$url" "$dest" || {
+        zenity --error --title="KernelOS — обновление" --width=420 \
+          --text="Не удалось загрузить пакет обновления.\nПроверьте соединение и повторите." 2>/dev/null
+        exit 3
+    }
+
+    # ВАЖНО: результат apply_update возвращается через временный файл —
+    # переменная, присвоенная в субшелле (внутри конвейера в zenity),
+    # НЕ видна в родительском процессе. В 1.6.3 это приводило к пустому
+    # «Код ошибки» и ложному «Обновление не установлено» даже при успехе.
+    res=""
+    RES_FILE="$(mktemp /tmp/kos-apply.XXXXXX)"
+    ( echo "# Проверка контрольной суммы..."
+      echo "30"
+      sleep 0.2
+      res="$(apply_update "$dest" "$sha")"
+      printf '%s' "$res" > "$RES_FILE"
+      if [ "$res" = "OK" ]; then
+          echo "# Обновление установлено"
+          echo "100"
+      else
+          echo "# Ошибка: $res"
+          echo "100"
+          sleep 1
+      fi
+    ) | zenity --progress --title="KernelOS — установка обновления" \
+          --width=480 --percentage=0 --auto-close \
+          --text="Установка обновления KernelOS $remote..." 2>/dev/null
+
+    res="$(cat "$RES_FILE" 2>/dev/null)"
+    rm -f "$RES_FILE" 2>/dev/null
+
+    if [ "$res" = "OK" ]; then
+        zenity --info --title="KernelOS — обновление" --width=460 \
+          --text="KernelOS обновлён до версии $remote.\n\nРекомендуется перезагрузить систему,\nчтобы все изменения вступили в силу." 2>/dev/null
+        log "UPDATE SUCCESS $current -> $remote"
+    else
+        local hint=""
+        case "$res" in
+            UNTARFAIL) hint="В системе нет утилиты zstd —\nскачайте свежий ISO Kernelli OS\n(исправлено начиная с 1.6.5)." ;;
+            SHAFAIL)   hint="Пакет повреждён при загрузке.\nПроверьте интернет и повторите." ;;
+            "")        hint="Причина неизвестна (сбой до применения).\nСм. журнал: $LOG_FILE" ;;
+        esac
+        zenity --error --title="KernelOS — обновление" --width=460 \
+          --text="Обновление не установлено.\nКод ошибки: $res\n\n$hint\n\nЖурнал: $LOG_FILE" 2>/dev/null
+        exit 4
+    fi
+}
+
+# ------------------------------------------------------------
+case "${1:-}" in
+    --check) do_quiet_check ;;
+    --apply) shift; apply_update "${1:-}" "${2:-}" ;;
+    --apt)   apt_upgrade ;;
+    --version-info) current_version ;;
+    *)       do_gui "$@" ;;
+esac

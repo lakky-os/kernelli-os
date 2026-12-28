@@ -1,4 +1,4 @@
-# Kernelli OS 1.6.4 — меню jgmenu
+# Kernelli OS 1.6.5 — меню jgmenu
 # позиция и внешний вид
 menu_margin_x = 4
 menu_margin_y = 40
@@ -22,7 +22,7 @@ menu_valign = top
 menu_show_at_pointer = 1
 
 # иконки
-icon_theme = hicolor
+icon_theme = gnome
 icon_size = 22
 icon_norm_alpha = 90
 icon_sel_alpha = 100

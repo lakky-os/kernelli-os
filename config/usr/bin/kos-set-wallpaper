@@ -1,0 +1,41 @@
+#!/bin/bash
+# ============================================================
+# kos-set-wallpaper — установка обоев рабочего стола Kernelli OS.
+# Использование: kos-set-wallpaper /usr/share/backgrounds/waves.png
+# Обновляет конфиг pcmanfm текущего пользователя и применяет обои
+# сразу (если рабочий стол pcmanfm уже запущен).
+# ============================================================
+IMG="${1:-/usr/share/backgrounds/waves.png}"
+
+if [ ! -f "$IMG" ]; then
+    zenity --error --title="Обои KernelOS" --width=420 \
+        --text="Файл обоев не найден:\n$IMG" 2>/dev/null
+    exit 1
+fi
+
+CONF_DIR="$HOME/.config/pcmanfm/default"
+mkdir -p "$CONF_DIR"
+CONF="$CONF_DIR/pcmanfm.conf"
+
+if [ ! -f "$CONF" ]; then
+    printf '[config]\n[volume]\n[desktop]\n[ui]\n' > "$CONF"
+fi
+
+# обновить или добавить секцию [desktop]
+if ! grep -q '^\[desktop\]' "$CONF"; then
+    printf '\n[desktop]\n' >> "$CONF"
+fi
+if grep -q '^wallpaper=' "$CONF"; then
+    sed -i "s|^wallpaper=.*|wallpaper=$IMG|" "$CONF"
+else
+    sed -i "/^\[desktop\]/a wallpaper=$IMG" "$CONF"
+fi
+grep -q '^wallpaper_mode=' "$CONF" || sed -i "/^wallpaper=/a wallpaper_mode=stretch" "$CONF"
+grep -q '^show_wallpaper='  "$CONF" || sed -i "/^wallpaper=/a show_wallpaper=1"  "$CONF"
+
+# применить сразу, если рабочий стол pcmanfm запущен
+pcmanfm --set-wallpaper "$IMG" --wallpaper-mode stretch 2>/dev/null || true
+
+zenity --info --title="Обои KernelOS" --width=420 \
+    --text="Обои рабочего стола установлены:\n<b>${IMG##*/}</b>" 2>/dev/null
+exit 0
