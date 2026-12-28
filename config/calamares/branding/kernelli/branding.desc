@@ -4,10 +4,10 @@ componentName:  kernelli
 strings:
     productName:         "Kernelli OS"
     shortProductName:    "KernelOS"
-    version:             "1.6.2"
-    shortVersion:        "1.6.2"
-    versionedName:       "Kernelli OS 1.6.2"
-    shortVersionedName:  "KernelOS 1.6.2"
+    version:             "1.6.3"
+    shortVersion:        "1.6.3"
+    versionedName:       "Kernelli OS 1.6.3"
+    shortVersionedName:  "KernelOS 1.6.3"
     bootloaderEntryName: "Kernelli OS"
 
 images:

@@ -1,7 +1,24 @@
-# Kernelli OS 1.6.2
+# Kernelli OS 1.6.3
 
 Компактный live-дистрибутив Linux на базе Debian 13 (trixie), ядро 6.12.
 Русский интерфейс, X11 (Openbox + tint2 + jgmenu), обновления через GitHub.
+Репозиторий проекта: `lakky-os/kernelli-os`, канал обновлений: `lakky-os/kerneliols-updates`.
+
+## Что нового в 1.6.3
+
+1. **Тестовое обновление** — новая система обновлений проверена на практике:
+   приложение «Тест обновлений KernelOS» (kos-hello) добавляется прямо через
+   kos-updater и появляется в меню.
+2. **Возвращена кнопка ОС с иконкой** на панель tint2 (клик — открытие меню).
+3. **Меню полностью русское**: Интернет, Мультимедиа, Стандартные, Графика,
+   Настройки, Система (статичный `menu.csv` + desktop-directories).
+4. **GRUB**: обои с kernelios_icon, русский текст меню (unicode.pf2), фирменная тема
+   (см. `grub-163-final.png`).
+5. **Установщик исправлен**: ошибка «нет разделов» устранена (DBus-активация
+   KPMCore), разделы диска видны в Calamares.
+6. **Интернет**: пользователь добавлен в группы netdev/sudo и др., NetworkManager
+   настроен (`config/etc/NetworkManager`, `config/etc/network`).
+7. **VLC 3.0.24** предустановлен (иконка в панели).
 
 ## Что нового в 1.6.2
 
@@ -52,9 +69,12 @@ kernelli-os/
 │   └── gen_assets.py              — генератор ассетов
 ├── dist/
 │   ├── payload-1.6.2/             — payload пакета обновления 1.6.2
-│   └── manifest.json, kerneliols-update-1.6.2.tar.zst
+│   ├── payload-1.6.3/             — payload пакета обновления 1.6.3 (kos-hello + меню + панель)
+│   └── manifest.json, kerneliols-update-1.6.3.tar.zst
 ├── desktop-boot-test.png          — скриншот загрузки (QEMU)
-└── installer-welcome-test.png     — скриншот установщика
+├── desktop-163-v3.png            — рабочий стол 1.6.3 (меню, панель)
+├── grub-163-final.png            — тема GRUB 1.6.3 (обои + русский текст)
+└── installer-welcome-test.png    — скриншот установщика
 ```
 
 ## Конфигурация Calamares (исправление welcome@welcome)
@@ -88,6 +108,6 @@ config/calamares/
 
 ## Сборка ISO
 
-ISO: `kerneliols-1.6.2.iso` (~1.0 ГБ, BIOS + UEFI, El Torito + isohybrid).
+ISO: `kerneliols-1.6.3.iso` (~0.9 ГБ, BIOS + UEFI, El Torito + isohybrid).
 Загрузка проверена в QEMU: ядро → initramfs (live-boot) → systemd →
 lightdm → автологин → рабочий стол Openbox/tint2 (`desktop-boot-test.png`).

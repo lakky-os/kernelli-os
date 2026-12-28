@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Тест обновлений KernelOS
+Name[ru]=Тест обновлений KernelOS
+GenericName=Проверка системы обновлений
+Comment=Приложение добавлено обновлением 1.6.3 через kos-updater
+Exec=kos-hello
+Icon=/usr/share/pixmaps/kernelos-logo.png
+Terminal=false
+Categories=Utility;System;
+Keywords=test;обновление;kernelli;
+StartupNotify=true

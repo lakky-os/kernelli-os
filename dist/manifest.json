@@ -1,9 +1,9 @@
 {
   "channel": "stable",
-  "version": "1.6.2",
-  "date": "2026-12-26",
-  "notes": "Обновления 1.6.2: надёжная проверка обновлений (две попытки при нестабильной сети), поддержка min_version в манифесте, сервер обновлений перенесён в репозиторий lakky-os/kerneliols-updates, обновлены строки версии ОС.",
-  "min_version": "",
-  "url": "https://github.com/lakky-os/kerneliols-updates/releases/download/v1.6.2/kerneliols-update-1.6.2.tar.zst",
-  "sha256": "33b693020a93457e3d812ace20164bafa985662d745c39d64c46201a8bf2edf9"
+  "version": "1.6.3",
+  "date": "2026-12-27",
+  "notes": "Тестовое обновление: добавлено приложение «Тест обновлений KernelOS» (появится в меню слева). Исправлено меню (полностью русское), возвращена кнопка ОС на панели, расширены группы пользователя.",
+  "min_version": "1.6.2",
+  "url": "https://github.com/lakky-os/kerneliols-updates/releases/download/v1.6.3/kerneliols-update-1.6.3.tar.zst",
+  "sha256": "454338d5207d943d8b6bdd25d51156e5498c7ce479a31a7a520084403c7b9989"
 }

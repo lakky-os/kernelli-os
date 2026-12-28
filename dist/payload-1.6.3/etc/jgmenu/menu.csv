@@ -1,0 +1,50 @@
+^sep(Kernelli OS)
+Интернет,^checkout(internet),applications-internet
+Мультимедиа,^checkout(multimedia),applications-multimedia
+Стандартные,^checkout(utility),applications-accessories
+Графика,^checkout(graphics),applications-graphics
+Настройки,^checkout(settings),preferences-desktop
+Система,^checkout(system),applications-system
+^sep()
+Установить Kernelli OS,install-kernelli,/usr/share/pixmaps/kernelos-logo.png
+Обновление KernelOS,kos-updater,/usr/share/pixmaps/kos-updater.png
+^sep()
+Перезагрузка,systemctl reboot,system-reboot
+Выключение,systemctl poweroff,system-shutdown
+Интернет,^tag(internet)
+Назад,^back(),go-previous
+^sep(Интернет)
+Firefox ESR,firefox-esr,firefox-esr
+Мультимедиа,^tag(multimedia)
+Назад,^back(),go-previous
+^sep(Мультимедиа)
+VLC медиаплеер,vlc,vlc
+Регулятор громкости,pavucontrol,pavucontrol
+Стандартные,^tag(utility)
+Назад,^back(),go-previous
+^sep(Стандартные)
+Файловый менеджер,pcmanfm,pcmanfm
+Терминал,lxterminal,lxterminal
+Текстовый редактор,mousepad,mousepad
+Архиватор,xarchiver,xarchiver
+Снимок экрана,gnome-screenshot --interactive,camera-photo
+Монитор ресурсов,^term(htop),utilities-system-monitor
+Midnight Commander,^term(mc),utilities-terminal
+Графика,^tag(graphics)
+Назад,^back(),go-previous
+^sep(Графика)
+Просмотр изображений,gpicview,gpicview
+Настройки,^tag(settings)
+Назад,^back(),go-previous
+^sep(Настройки)
+Экран (разрешение),lxrandr,preferences-desktop-display
+Панель (tint2conf),tint2conf,tint2
+Обновление KernelOS,kos-updater,/usr/share/pixmaps/kos-updater.png
+Обновить пакеты Debian,kos-updater --apt,/usr/share/pixmaps/kos-updater.png
+Система,^tag(system)
+Назад,^back(),go-previous
+^sep(Система)
+Терминал,lxterminal,lxterminal
+Midnight Commander,^term(mc),utilities-terminal
+Монитор ресурсов,^term(htop),utilities-system-monitor
+О системе,^term(cat /etc/os-release),dialog-information

@@ -1,12 +1,12 @@
-PRETTY_NAME="Kernelli OS 1.6.2"
+PRETTY_NAME="Kernelli OS 1.6.3"
 NAME="Kernelli OS"
-VERSION="1.6.2 (Kernelli)"
-VERSION_ID="1.6.2"
+VERSION="1.6.3 (Kernelli)"
+VERSION_ID="1.6.3"
 VERSION_CODENAME=kernelli
 ID=kernelli
 ID_LIKE=debian
 HOME_URL="https://github.com/lakky-os"
 SUPPORT_URL="https://github.com/lakky-os"
 BUG_REPORT_URL="https://github.com/lakky-os/kerneliols-updates/issues"
-KERNELIOS_VERSION=1.6.2
+KERNELIOS_VERSION=1.6.3
 DEBIAN_VERSION_ID="13"

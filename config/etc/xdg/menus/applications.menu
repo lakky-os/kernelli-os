@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+  "http://standards.freedesktop.org/menu-spec/menu-1.0.dtd">
+<menu>
+  <Name>Applications</Name>
+  <Directory>kerneli-applications.directory</Directory>
+
+  <!-- Настройки -->
+  <Menu>
+    <Name>Settings</Name>
+    <Directory>kerneli-settings.directory</Directory>
+    <Include>
+      <Category>Settings</Category>
+    </Include>
+  </Menu>
+
+  <!-- Интернет -->
+  <Menu>
+    <Name>Network</Name>
+    <Directory>kerneli-internet.directory</Directory>
+    <Include>
+      <Category>Network</Category>
+      <Category>WebBrowser</Category>
+    </Include>
+  </Menu>
+
+  <!-- Мультимедиа -->
+  <Menu>
+    <Name>AudioVideo</Name>
+    <Directory>kerneli-multimedia.directory</Directory>
+    <Include>
+      <Category>AudioVideo</Category>
+      <Category>Audio</Category>
+      <Category>Video</Category>
+    </Include>
+  </Menu>
+
+  <!-- Стандартные -->
+  <Menu>
+    <Name>Utility</Name>
+    <Directory>kerneli-utility.directory</Directory>
+    <Include>
+      <Category>Utility</Category>
+      <Category>Accessories</Category>
+    </Include>
+  </Menu>
+
+  <!-- Графика -->
+  <Menu>
+    <Name>Graphics</Name>
+    <Directory>kerneli-graphics.directory</Directory>
+    <Include>
+      <Category>Graphics</Category>
+    </Include>
+  </Menu>
+
+  <!-- Офис -->
+  <Menu>
+    <Name>Office</Name>
+    <Directory>kerneli-office.directory</Directory>
+    <Include>
+      <Category>Office</Category>
+    </Include>
+  </Menu>
+
+  <!-- Система -->
+  <Menu>
+    <Name>System</Name>
+    <Directory>kerneli-system.directory</Directory>
+    <Include>
+      <Category>System</Category>
+      <Category>TerminalEmulator</Category>
+    </Include>
+  </Menu>
+
+  <!-- Разработка -->
+  <Menu>
+    <Name>Development</Name>
+    <Directory>kerneli-development.directory</Directory>
+    <Include>
+      <Category>Development</Category>
+    </Include>
+  </Menu>
+
+  <!-- Образование -->
+  <Menu>
+    <Name>Education</Name>
+    <Directory>kerneli-education.directory</Directory>
+    <Include>
+      <Category>Education</Category>
+    </Include>
+  </Menu>
+
+  <!-- Игры -->
+  <Menu>
+    <Name>Game</Name>
+    <Directory>kerneli-games.directory</Directory>
+    <Include>
+      <Category>Game</Category>
+      <Category>Games</Category>
+    </Include>
+  </Menu>
+
+  <!-- Прочее -->
+  <Menu>
+    <Name>Other</Name>
+    <Directory>kerneli-other.directory</Directory>
+    <Include>
+      <Category>Other</Category>
+    </Include>
+    <Exclude>
+      <Category>Settings</Category>
+      <Category>Network</Category>
+      <Category>AudioVideo</Category>
+      <Category>Utility</Category>
+      <Category>Graphics</Category>
+      <Category>Office</Category>
+      <Category>System</Category>
+      <Category>Development</Category>
+      <Category>Education</Category>
+      <Category>Game</Category>
+    </Exclude>
+  </Menu>
+</menu>

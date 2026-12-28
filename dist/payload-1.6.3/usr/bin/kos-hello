@@ -1,0 +1,24 @@
+#!/bin/bash
+# ============================================================
+# kos-hello — тестовое приложение Kernelli OS.
+# Добавлено через систему обновлений kos-updater (пакет 1.6.3).
+# Показывает версию системы и подтверждает, что обновления работают.
+# ============================================================
+V=$(cat /etc/kernelli/version 2>/dev/null || echo "неизвестно")
+UPD_LOG="/var/log/kernelli-updates.log"
+LAST=""
+if [ -f "$UPD_LOG" ]; then
+    LAST=$(tail -1 "$UPD_LOG" 2>/dev/null | cut -c1-40)
+fi
+
+zenity --info \
+    --title="Тест обновлений KernelOS" \
+    --width=460 \
+    --ok-label="Отлично!" \
+    --text="<big><b>Обновления KernelOS работают!</b></big>
+
+Версия системы:  <b>$V</b>
+Приложение добавлено через kos-updater.
+${LAST:+Последняя запись: $LAST}
+Меню: Настройки → Обновление KernelOS" 2>/dev/null
+exit 0

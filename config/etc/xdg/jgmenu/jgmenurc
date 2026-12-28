@@ -1,4 +1,4 @@
-# Kernelli OS 1.6.2 — меню jgmenu
+# Kernelli OS 1.6.3 — меню jgmenu
 # позиция и внешний вид
 menu_margin_x = 4
 menu_margin_y = 40
@@ -22,15 +22,13 @@ menu_valign = top
 menu_show_at_pointer = 1
 
 # иконки
-icon_theme = gnome
+icon_theme = hicolor
 icon_size = 22
 icon_norm_alpha = 90
 icon_sel_alpha = 100
 
-# программа генерации: pmenu читает /usr/share/applications
-# (пункт «Обновление KernelOS» берётся из kos-updater.desktop, категория Settings)
-proj =
-sub =
+# меню: наш статичный русский CSV (полностью контролируемое меню)
+csv_cmd = cat /etc/jgmenu/menu.csv
 
 # задержка раскрытия подменю, мс
 sub_spacing = 6
@@ -40,5 +38,3 @@ item_radius = 4
 sep_height = 8
 gap_x = 6
 gap_y = 30
-
-csv_cmd = pmenu

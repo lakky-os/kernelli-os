@@ -1,0 +1,3 @@
+# Kernelli OS: интерфейсы управляются NetworkManager
+auto lo
+iface lo inet loopback
