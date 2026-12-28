@@ -1,4 +1,4 @@
-# Kernelli OS 1.6.3 — панель tint2 (синтаксис tint2 17)
+# Kernelli OS 1.6.4 — панель tint2 (синтаксис tint2 17)
 panel_items = P:T:L:S:C
 panel_size = 100% 34
 panel_margin = 0 0

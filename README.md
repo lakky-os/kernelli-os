@@ -1,8 +1,21 @@
-# Kernelli OS 1.6.3
+# Kernelli OS 1.6.4
 
 Компактный live-дистрибутив Linux на базе Debian 13 (trixie), ядро 6.12.
 Русский интерфейс, X11 (Openbox + tint2 + jgmenu), обновления через GitHub.
 Репозиторий проекта: `lakky-os/kernelli-os`, канал обновлений: `lakky-os/kerneliols-updates`.
+
+## Что нового в 1.6.4
+
+**Тестовое обновление для проверки механизма обновлений целиком.**
+
+1. **Файл версии входит в пакет обновления** (`etc/kernelli/version`,
+   `etc/os-release`) — исправление: в пакете 1.6.3 его не было, и после
+   обновления система продолжала показывать 1.6.2, а kos-updater предлагал
+   установить 1.6.3 заново. Теперь версия отслеживается корректно.
+2. **kos-hello обновлён**: показывает версию системы, дату последнего
+   обновления (маркер `/usr/share/kernelli/last-update`) и число записей
+   в журнале обновлений.
+3. `make_update.py` работает и без zstd CLI (fallback на модуль zstandard).
 
 ## Что нового в 1.6.3
 
@@ -70,7 +83,8 @@ kernelli-os/
 ├── dist/
 │   ├── payload-1.6.2/             — payload пакета обновления 1.6.2
 │   ├── payload-1.6.3/             — payload пакета обновления 1.6.3 (kos-hello + меню + панель)
-│   └── manifest.json, kerneliols-update-1.6.3.tar.zst
+│   ├── payload-1.6.4/             — payload пакета обновления 1.6.4 (тест механизма + файл версии)
+│   └── manifest.json, kerneliols-update-1.6.4.tar.zst
 ├── desktop-boot-test.png          — скриншот загрузки (QEMU)
 ├── desktop-163-v3.png            — рабочий стол 1.6.3 (меню, панель)
 ├── grub-163-final.png            — тема GRUB 1.6.3 (обои + русский текст)

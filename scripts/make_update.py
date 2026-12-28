@@ -79,16 +79,24 @@ def main():
     with open(os.path.join(tar_root, "info.json"), "w") as f:
         json.dump(info, f, ensure_ascii=False, indent=2)
 
-    # python tarfile не умеет zstd напрямую: сначала tar, затем zstd CLI
+    # python tarfile не умеет zstd напрямую: сначала tar, затем zstd.
+    # zstd CLI может отсутствовать — тогда модуль zstandard (pip).
     plain_tar = pkg_path[:-4] + ".tar"
     with tarfile.open(plain_tar, "w") as tar:
         for name in sorted(os.listdir(tar_root)):
             tar.add(os.path.join(tar_root, name), arcname=name)
             print(f"  + {name}")
     zstd_bin = shutil.which("zstd")
-    if not zstd_bin:
-        sys.exit("нужен zstd в PATH (apt install zstd)")
-    subprocess.run([zstd_bin, "-q", "-19", "-f", "--rm", plain_tar, "-o", pkg_path], check=True)
+    if zstd_bin:
+        subprocess.run([zstd_bin, "-q", "-19", "-f", "--rm", plain_tar, "-o", pkg_path], check=True)
+    else:
+        try:
+            import zstandard
+        except ImportError:
+            sys.exit("нужен zstd в PATH или 'pip install zstandard'")
+        with open(plain_tar, "rb") as fi, open(pkg_path, "wb") as fo:
+            zstandard.ZstdCompressor(level=19).copy_stream(fi, fo)
+        os.remove(plain_tar)
 
     digest = sha256_file(pkg_path)
     with open(pkg_path + ".sha256", "w") as f:

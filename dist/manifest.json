@@ -1,9 +1,9 @@
 {
   "channel": "stable",
-  "version": "1.6.3",
-  "date": "2026-12-27",
-  "notes": "Тестовое обновление: добавлено приложение «Тест обновлений KernelOS» (появится в меню слева). Исправлено меню (полностью русское), возвращена кнопка ОС на панели, расширены группы пользователя.",
+  "version": "1.6.4",
+  "date": "2026-12-28",
+  "notes": "Тест механизма обновлений: файл версии теперь входит в пакет — после обновления система корректно показывает 1.6.4. Приложение «Тест обновлений KernelOS» отображает версию и дату обновления.",
   "min_version": "1.6.2",
-  "url": "https://github.com/lakky-os/kerneliols-updates/releases/download/v1.6.3/kerneliols-update-1.6.3.tar.zst",
-  "sha256": "454338d5207d943d8b6bdd25d51156e5498c7ce479a31a7a520084403c7b9989"
+  "url": "https://github.com/lakky-os/kerneliols-updates/releases/download/v1.6.4/kerneliols-update-1.6.4.tar.zst",
+  "sha256": "f0dacf5e2e9cca2dd01817e1c6234fee9e0be47e36bab6e4e85881a37e545dd3"
 }

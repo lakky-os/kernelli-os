@@ -1,0 +1,94 @@
+# Kernelli OS 1.6.4 — панель tint2 (синтаксис tint2 17)
+panel_items = P:T:L:S:C
+panel_size = 100% 34
+panel_margin = 0 0
+panel_padding = 2 2 4
+panel_dock = 0
+panel_position = bottom center horizontal
+panel_layer = top
+panel_background_id = 1
+wm_menu = 1
+panel_shrink = 0
+panel_window_name = tint2
+disable_transparency = 0
+mouse_effects = 1
+font_shadow = 0
+
+# --- фоны ---
+# Background 1: панель
+rounded = 6
+border_width = 1
+border_sides = TLRB
+background_color = #16203c 88
+border_color = #3a4a86 100
+
+# Background 2: активная задача / кнопка меню
+rounded = 4
+border_width = 1
+border_sides = TLRB
+background_color = #2a3a6e 92
+border_color = #5a6ab6 100
+
+# --- кнопка меню с иконкой ОС ---
+button = new
+button_icon = /usr/share/pixmaps/kernelos-logo.png
+button_text =
+button_tooltip = Меню Kernelli OS
+button_lclick_command = jgmenu_run
+button_rclick_command = jgmenu_run
+button_background_id = 2
+button_max_icon_size = 22
+button_centered = 1
+
+# --- лаунчеры ---
+launcher_background_id = 0
+launcher_icon_theme = hicolor
+launcher_icon_size = 24
+launcher_item_app = /usr/share/applications/pcmanfm.desktop
+launcher_item_app = /usr/share/applications/firefox-esr.desktop
+launcher_item_app = /usr/share/applications/lxterminal.desktop
+launcher_item_app = /usr/share/applications/pavucontrol.desktop
+launcher_item_app = /usr/share/applications/kos-updater.desktop
+launcher_padding = 4 2 4
+
+# --- панель задач ---
+taskbar_mode = single_desktop
+taskbar_padding = 4 2 4
+taskbar_background_id = 0
+taskbar_name = 1
+taskbar_hide_inactive_tasks = 0
+taskbar_sort_order = center
+task_background_id = 0
+task_active_background_id = 2
+task_font = DejaVu Sans 9
+task_font_color = #d8e0ff 100
+task_active_font_color = #ffffff 100
+task_urgent_font_color = #ffaa66 100
+task_icon_asb = 100 0 0
+task_maximum_size = 180
+mouse_middle = close
+mouse_right = close
+
+# --- системный трей ---
+systray_padding = 4 2 4
+systray_background_id = 0
+systray_sort = descending
+systray_icon_size = 22
+systray_icon_asb = 100 0 0
+
+# --- часы ---
+time1_format = %H:%M
+time1_font = DejaVu Sans 9
+clock_font_color = #d8e0ff 100
+clock_padding = 4 2
+clock_background_id = 0
+clock_tooltip = %A, %d %B %Y
+clock_lclick_command =
+clock_rclick_command =
+
+# --- misc ---
+tooltip_padding = 4 4
+tooltip_show_timeout = 300
+tooltip_hide_timeout = 500
+tooltip_background_id = 2
+tooltip_font = DejaVu Sans 9
